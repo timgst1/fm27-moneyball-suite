@@ -1,15 +1,21 @@
 /*
-  Moneyball Suite – main.uss  (v0.1.0)
+  Moneyball Suite – main.uss  (v0.2.0)
 
   Prinzip: FM27 baut seine gesamte Optik aus Design-Tokens (Custom Properties
   unter :root, Quelle: FigmaStyleVariables / FMColours). Wir überschreiben nur
   diese Tokens – keine Layout-Selektoren. Das ist update-robust.
+  Darunter folgen die Klassen der Plugin-Elemente (Präfix mb-).
 
   Palette "Front Office":
     Grund       #070a09 / #0d1210 / #131a17 / #1c2521   (fast schwarz, leicht grün)
     Primär      #1f9d55 / #2ecc71                        (Moneyball-Grün)
     Akzent      #d4a017 / #f5c542                        (Gold)
-    Text        #e8efe9 / #9fb0a6
+    Text        #e8efe9 / #9fb0a6 / #6f7f76
+
+  Gestaltungsregeln für Plugin-Elemente:
+    - Karten statt Rahmen: leicht abgesetzte Fläche, feine Linie, 8 px Rundung
+    - Grün/Gold nur für Bedeutung (erfüllt / beinahe / aktiv), Überschriften ruhig grau
+    - Bedienelemente als Pillen, aktive Auswahl mit goldenem Randstreifen
 */
 
 :root {
@@ -88,129 +94,199 @@
     --global-text-men-secondary: #9fb0a6;
 
     /* ---------- Datentabellen: ruhig, dicht, gut lesbar ---------- */
-    --data-tables-border: rgba(255, 255, 255, 0.06);
-    --data-tables-background-odd: rgba(255, 255, 255, 0.035);
-    --data-tables-background-accent: rgba(255, 255, 255, 0.03);
-    --data-tables-background-hover: rgba(46, 204, 113, 0.1);
-    --data-tables-background-selected: rgba(46, 204, 113, 0.24);
+    --data-tables-border: rgba(255, 255, 255, 0.05);
+    --data-tables-background-odd: rgba(255, 255, 255, 0.03);
+    --data-tables-background-accent: rgba(255, 255, 255, 0.025);
+    --data-tables-background-hover: rgba(46, 204, 113, 0.08);
+    --data-tables-background-selected: rgba(46, 204, 113, 0.2);
     --data-tables-background-focus-cell: #1f6b45;
     --data-tables-key-accent: #f5c542;
     --data-tables-preferred-accent: #2ecc71;
 
-    /* ---------- Formen: kantiger, "Terminal"-Look ---------- */
-    --global-radius-large: 4px;
-    --global-radius-regular: 3px;
-    --global-radius-small: 2px;
-    --interaction-global-radius-lg: 4px;
-    --interaction-global-radius-md: 3px;
-    --interaction-global-radius-sm: 2px;
-    --layout-surfaces-border-radius: 2px;
+    /* ---------- Formen: modern, leicht gerundet ---------- */
+    --global-radius-large: 6px;
+    --global-radius-regular: 4px;
+    --global-radius-small: 3px;
+    --interaction-global-radius-lg: 6px;
+    --interaction-global-radius-md: 4px;
+    --interaction-global-radius-sm: 3px;
+    --layout-surfaces-border-radius: 4px;
 
     /* ---------- Moneyball-Plugin ---------- */
     --mb-green: #2ecc71;
     --mb-green-deep: #1f9d55;
     --mb-gold: #f5c542;
+    --mb-red: #ef6461;
     --mb-text: #e8efe9;
     --mb-text-soft: #9fb0a6;
-    --mb-surface: rgba(19, 26, 23, 0.98);
+    --mb-text-muted: #6f7f76;
+    --mb-surface: #101614;
+    --mb-card: rgba(255, 255, 255, 0.025);
+    --mb-line: rgba(255, 255, 255, 0.07);
+    --mb-line-strong: rgba(255, 255, 255, 0.14);
+    --mb-track: rgba(255, 255, 255, 0.07);
 }
 
 /* =====================================================================
-   Moneyball-Plugin: Rollen-Button + Rollen-Matrix (Elemente vom Plugin)
+   Grundbausteine
    ===================================================================== */
 
-.mb-role-button {
-    flex-direction: row;
-    align-items: center;
-    padding: 4px 12px;
-    margin-right: 12px;
-    border-width: 1px;
-    border-color: rgba(46, 204, 113, 0.55);
-    border-radius: 3px;
-    background-color: rgba(31, 157, 85, 0.18);
+/* Ruhige Abschnitts-Überschrift (Versalien, gesperrt, grau) */
+.mb-profile__label,
+.mb-group-title {
+    color: var(--mb-text-muted);
+    letter-spacing: 1px;
+    margin-bottom: 6px;
+    -unity-font-style: bold;
 }
 
-.mb-role-button:hover {
-    background-color: rgba(31, 157, 85, 0.32);
-}
-
-.mb-role-button--active {
-    border-color: var(--mb-gold);
-    background-color: rgba(245, 197, 66, 0.12);
-}
-
-.mb-role-button__label {
-    color: var(--mb-text);
-}
-
-.mb-backdrop {
-    background-color: rgba(0, 0, 0, 0.35);
-}
-
-.mb-role-popup {
-    background-color: var(--mb-surface);
-    border-width: 1px;
-    border-color: rgba(46, 204, 113, 0.55);
-    border-radius: 4px;
-    padding: 14px;
-}
-
-.mb-popup-head {
-    flex-direction: row;
-    justify-content: space-between;
-    margin-bottom: 10px;
-}
-
-.mb-popup-title {
-    color: var(--mb-gold);
-}
-
-.mb-popup-off {
+.mb-popup-hint,
+.mb-profile__hint {
     color: var(--mb-text-soft);
 }
 
-.mb-popup-off:hover {
-    color: var(--mb-text);
-}
+/* Bedeutungsfarben – Text */
+.mb-pass-text { color: var(--mb-green); }
+.mb-near-text { color: var(--mb-gold); }
+.mb-low-text { color: var(--mb-text-muted); }
+.mb-fail-text { color: var(--mb-red); }
+.mb-unknown-text { color: var(--mb-text-muted); }
 
-.mb-popup-bar {
-    flex-direction: row;
-    justify-content: space-between;
-    align-items: center;
-    margin-bottom: 12px;
-}
+/* Bedeutungsfarben – Flächen (Balkenfüllung) */
+.mb-pass { background-color: var(--mb-green); }
+.mb-near { background-color: var(--mb-gold); }
+.mb-low { background-color: #56635c; }
 
-.mb-popup-hint {
-    color: var(--mb-text-soft);
-}
-
+/* Pillen-Chip */
 .mb-chips {
     flex-direction: row;
     align-items: center;
 }
 
 .mb-chip {
-    margin-left: 8px;
-    padding: 2px 10px;
+    margin-left: 6px;
+    padding: 3px 12px;
     border-width: 1px;
-    border-color: rgba(255, 255, 255, 0.16);
-    border-radius: 10px;
+    border-color: var(--mb-line-strong);
+    border-radius: 12px;
     color: var(--mb-text-soft);
+    background-color: rgba(255, 255, 255, 0.02);
 }
 
 .mb-chip:hover {
     color: var(--mb-text);
-    border-color: rgba(46, 204, 113, 0.55);
+    border-color: rgba(46, 204, 113, 0.5);
+    background-color: rgba(46, 204, 113, 0.08);
 }
 
 .mb-chip--active {
-    color: #070a09;
+    color: #08110c;
     background-color: var(--mb-green);
     border-color: var(--mb-green);
+    -unity-font-style: bold;
 }
 
+/* Balken */
+.mb-prow__bar {
+    flex-shrink: 0;
+    width: 40px;
+    height: 5px;
+    margin: 0 8px;
+    border-radius: 3px;
+    background-color: var(--mb-track);
+}
+
+.mb-prow__fill {
+    height: 100%;
+    border-radius: 3px;
+}
+
+/* =====================================================================
+   Rollen-Button in der Spielerdatenbank
+   ===================================================================== */
+
+.mb-role-button {
+    flex-direction: row;
+    align-items: center;
+    padding: 4px 14px;
+    margin-right: 12px;
+    border-width: 1px;
+    border-color: rgba(46, 204, 113, 0.45);
+    border-radius: 14px;
+    background-color: rgba(31, 157, 85, 0.12);
+}
+
+.mb-role-button:hover {
+    background-color: rgba(31, 157, 85, 0.24);
+}
+
+.mb-role-button--active {
+    border-color: rgba(245, 197, 66, 0.7);
+    background-color: rgba(245, 197, 66, 0.1);
+}
+
+.mb-role-button__label {
+    color: var(--mb-text);
+}
+
+/* =====================================================================
+   Popups (Rollenwahl, Gesamtansicht)
+   ===================================================================== */
+
+.mb-backdrop {
+    background-color: rgba(0, 0, 0, 0.55);
+}
+
+.mb-role-popup {
+    background-color: var(--mb-surface);
+    border-width: 1px;
+    border-color: var(--mb-line-strong);
+    border-radius: 10px;
+    padding: 16px 18px;
+}
+
+.mb-popup-head {
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+    padding-bottom: 10px;
+    border-bottom-width: 1px;
+    border-color: var(--mb-line);
+}
+
+.mb-popup-title {
+    color: var(--mb-gold);
+    letter-spacing: 1px;
+}
+
+.mb-popup-off {
+    color: var(--mb-text-soft);
+    padding: 3px 12px;
+    border-width: 1px;
+    border-color: var(--mb-line-strong);
+    border-radius: 12px;
+}
+
+.mb-popup-off:hover {
+    color: var(--mb-text);
+    border-color: rgba(239, 100, 97, 0.6);
+}
+
+.mb-popup-bar {
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+}
+
+/* Rollen-Matrix */
 .mb-role-grid {
     flex-direction: row;
+    margin-top: 6px;
+    padding-top: 12px;
+    border-top-width: 1px;
+    border-color: var(--mb-line);
 }
 
 .mb-role-column {
@@ -218,25 +294,24 @@
     margin-right: 10px;
 }
 
-.mb-group-title {
-    color: var(--mb-green);
-    margin-bottom: 6px;
-}
-
 .mb-role-item {
     color: var(--mb-text);
-    padding: 4px 6px;
+    padding: 4px 8px;
+    margin-bottom: 1px;
     white-space: normal;
-    border-radius: 2px;
+    border-radius: 4px;
+    border-left-width: 2px;
+    border-color: rgba(0, 0, 0, 0);
 }
 
 .mb-role-item:hover {
-    background-color: rgba(46, 204, 113, 0.14);
+    background-color: rgba(46, 204, 113, 0.1);
 }
 
 .mb-role-item--active {
     color: var(--mb-gold);
-    background-color: rgba(245, 197, 66, 0.12);
+    background-color: rgba(245, 197, 66, 0.08);
+    border-color: var(--mb-gold);
 }
 
 /* =====================================================================
@@ -244,7 +319,7 @@
    ===================================================================== */
 
 .mb-profile {
-    padding: 4px 4px 4px 0;
+    padding: 2px 4px 4px 0;
     min-width: 380px;
 }
 
@@ -252,53 +327,119 @@
     flex-direction: row;
     justify-content: space-between;
     align-items: center;
-    margin-bottom: 4px;
+    margin-bottom: 6px;
 }
 
 .mb-profile__title {
     color: var(--mb-gold);
+    letter-spacing: 1px;
+}
+
+.mb-profile__hint {
+    margin-bottom: 8px;
+}
+
+.mb-profile__league {
+    margin-top: -4px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.mb-profile__cols {
+    flex-direction: row;
+    align-items: flex-start;
+}
+
+.mb-profile__col {
+    flex-grow: 1;
+    flex-basis: 0;
+    min-width: 0;
+    margin-right: 12px;
+    padding: 10px 10px 8px 10px;
+    border-radius: 8px;
+    background-color: var(--mb-card);
+    border-width: 1px;
+    border-color: var(--mb-line);
+}
+
+.mb-profile__col:first-child {
+    flex-grow: 1.3;
+}
+
+.mb-profile__foot {
+    flex-direction: row;
+    justify-content: space-between;
+    margin-top: 8px;
 }
 
 .mb-profile__toggle {
     color: var(--mb-text-soft);
-    padding: 2px 8px;
+    padding: 3px 12px;
     border-width: 1px;
-    border-color: rgba(255, 255, 255, 0.16);
-    border-radius: 10px;
+    border-color: var(--mb-line-strong);
+    border-radius: 12px;
 }
 
 .mb-profile__toggle:hover {
     color: var(--mb-text);
-    border-color: rgba(46, 204, 113, 0.55);
+    border-color: rgba(46, 204, 113, 0.5);
+    background-color: rgba(46, 204, 113, 0.08);
 }
 
-.mb-profile__hint {
-    color: var(--mb-text-soft);
-    margin-bottom: 8px;
+.mb-profile__toggle--accent {
+    color: #08110c;
+    background-color: var(--mb-gold);
+    border-color: var(--mb-gold);
+    -unity-font-style: bold;
 }
 
-.mb-profile__section {
-    margin-bottom: 10px;
+.mb-profile__toggle--accent:hover {
+    color: #08110c;
+    background-color: #f8d775;
+    border-color: #f8d775;
 }
 
-.mb-profile__label {
-    color: var(--mb-green);
-    margin-bottom: 4px;
+/* Moneyball-Wert als Pille */
+.mb-value-badge {
+    padding: 2px 12px;
+    border-width: 1px;
+    border-radius: 12px;
+    border-color: var(--mb-line-strong);
 }
 
+.mb-value-badge.mb-pass-text {
+    background-color: rgba(46, 204, 113, 0.12);
+    border-color: rgba(46, 204, 113, 0.4);
+}
+
+.mb-value-badge.mb-near-text {
+    background-color: rgba(245, 197, 66, 0.1);
+    border-color: rgba(245, 197, 66, 0.4);
+}
+
+.mb-value-badge.mb-low-text {
+    background-color: rgba(255, 255, 255, 0.04);
+}
+
+/* Rollenzeilen */
 .mb-prow {
     flex-direction: row;
     align-items: center;
     padding: 2px 6px;
-    border-radius: 2px;
+    margin-bottom: 1px;
+    border-radius: 4px;
+    border-left-width: 2px;
+    border-color: rgba(0, 0, 0, 0);
 }
 
 .mb-prow:hover {
-    background-color: rgba(46, 204, 113, 0.10);
+    background-color: rgba(255, 255, 255, 0.04);
 }
 
 .mb-prow--active {
-    background-color: rgba(245, 197, 66, 0.12);
+    background-color: rgba(245, 197, 66, 0.07);
+    border-color: var(--mb-gold);
 }
 
 .mb-prow__name {
@@ -311,41 +452,23 @@
     text-overflow: ellipsis;
 }
 
-.mb-prow__bar {
-    flex-shrink: 0;
-    width: 40px;
-    height: 6px;
-    margin: 0 8px;
-    border-radius: 3px;
-    background-color: rgba(255, 255, 255, 0.08);
-}
-
-.mb-prow__fill {
-    height: 100%;
-    border-radius: 3px;
-}
-
 .mb-prow__fit {
     flex-shrink: 0;
     width: 34px;
     -unity-text-align: middle-right;
 }
 
-.mb-pass { background-color: var(--mb-green); }
-.mb-near { background-color: var(--mb-gold); }
-.mb-low { background-color: #6f7d75; }
-.mb-pass-text { color: var(--mb-green); }
-.mb-near-text { color: var(--mb-gold); }
-.mb-low-text { color: var(--mb-text-soft); }
-.mb-fail-text { color: #ff6b6b; }
-.mb-unknown-text { color: var(--mb-text-soft); }
-
+/* Kriterienzeilen */
 .mb-crit {
     flex-direction: row;
     align-items: center;
-    padding: 2px 6px;
+    padding: 2px 4px;
     border-bottom-width: 1px;
-    border-color: rgba(255, 255, 255, 0.05);
+    border-color: var(--mb-line);
+}
+
+.mb-crit:last-child {
+    border-bottom-width: 0;
 }
 
 .mb-crit__name {
@@ -366,7 +489,7 @@
 }
 
 .mb-crit__thr {
-    color: var(--mb-text-soft);
+    color: var(--mb-text-muted);
     flex-shrink: 0;
     width: 60px;
     white-space: nowrap;
@@ -379,66 +502,23 @@
     -unity-text-align: middle-right;
 }
 
-.mb-profile__cols {
-    flex-direction: row;
-    align-items: flex-start;
-}
-
-.mb-profile__col {
-    flex-grow: 1;
-    flex-basis: 0;
-    min-width: 0;
-    margin-right: 10px;
-}
-
-.mb-profile__col:first-child {
-    flex-grow: 1.3;
-}
-
-.mb-profile__foot {
-    flex-direction: row;
-    justify-content: flex-end;
-    margin-top: 6px;
-}
-
-/* ---------- Gesamtansicht "Alle Visualisierungen" ---------- */
-
-.mb-profile__foot {
-    justify-content: space-between;
-}
-
-.mb-profile__toggle--accent {
-    color: var(--mb-gold);
-    border-color: rgba(245, 197, 66, 0.55);
-}
+/* =====================================================================
+   Gesamtansicht "Alle Visualisierungen"
+   ===================================================================== */
 
 .mb-ov {
     width: 1680px;
     max-width: 97%;
     max-height: 96%;
-    padding: 14px 20px;
-}
-
-.mb-ov__scroll {
-    flex-shrink: 1;
-}
-
-.mb-ov__left {
-    width: 1100px;
-    margin-right: 24px;
-}
-
-.mb-ov__mcols {
-    flex-direction: row;
-}
-
-.mb-ov__mcol {
-    width: 352px;
-    margin-right: 14px;
+    padding: 14px 18px;
 }
 
 .mb-ov__sub {
     margin-bottom: 8px;
+}
+
+.mb-ov__scroll {
+    flex-shrink: 1;
 }
 
 .mb-ov__cols {
@@ -446,17 +526,23 @@
     align-items: flex-start;
 }
 
-.mb-ov__section {
-    margin-right: 22px;
+.mb-ov__left {
+    width: 1110px;
+    margin-right: 14px;
 }
 
-.mb-ov__roles {
-    margin-bottom: 4px;
+/* Abschnitte als Karten */
+.mb-ov__section {
+    padding: 10px 12px 6px 12px;
+    margin-bottom: 10px;
+    border-radius: 8px;
+    background-color: var(--mb-card);
+    border-width: 1px;
+    border-color: var(--mb-line);
 }
 
 .mb-ov__radarsec {
     flex-grow: 1;
-    margin-right: 0;
 }
 
 .mb-ov__rolegrid {
@@ -466,7 +552,7 @@
 
 .mb-ov__group {
     width: 206px;
-    margin: 0 6px 6px 0;
+    margin: 0 6px 4px 0;
 }
 
 .mb-ov__role {
@@ -479,90 +565,49 @@
     margin: 0 6px;
 }
 
+.mb-ov__mcols {
+    flex-direction: row;
+}
+
+.mb-ov__mcol {
+    width: 350px;
+    margin-right: 12px;
+}
+
 .mb-ov__mgroup {
-    margin-top: 6px;
-    margin-bottom: 1px;
+    margin-top: 4px;
+    margin-bottom: 2px;
 }
 
 .mb-ov__mrow {
     flex-direction: row;
     align-items: center;
     height: 22px;
-    padding: 0 4px;
+    padding: 0 2px;
 }
 
 .mb-ov__mrow .mb-crit__name {
     min-width: 0;
-    width: 104px;
+    width: 100px;
     flex-grow: 0;
 }
 
 .mb-ov__mbar {
     flex-grow: 1;
-    height: 8px;
+    height: 6px;
     margin-left: 10px;
-    border-radius: 4px;
-    background-color: rgba(255, 255, 255, 0.08);
+    border-radius: 3px;
+    background-color: var(--mb-track);
 }
 
 .mb-ov__tick {
     width: 2px;
-    height: 14px;
+    height: 12px;
     top: -3px;
     margin-left: -1px;
+    border-radius: 1px;
     background-color: var(--mb-gold);
-    opacity: 0.8;
-}
-
-.mb-ov__radar {
-    align-self: center;
-    margin: 6px 0 10px 0;
-}
-
-.mb-ov__axis {
-    white-space: normal;
-}
-
-/* ---------- Liga-Stufe, Moneyball-Wert, Perzentile ---------- */
-
-.mb-value-badge {
-    padding: 1px 10px;
-    border-width: 1px;
-    border-color: rgba(255, 255, 255, 0.18);
-    border-radius: 10px;
-}
-
-.mb-profile__league {
-    margin-top: -6px;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-}
-
-.mb-ov__value {
-    margin-bottom: 6px;
-}
-
-.mb-ov__valuerow {
-    flex-direction: row;
-    align-items: center;
-}
-
-.mb-ov__valuebig {
-    font-size: 54px;
-    -unity-font-style: bold;
-    width: 96px;
-    -unity-text-align: middle-center;
-}
-
-.mb-ov__valuelines {
-    flex-grow: 1;
-    margin-left: 10px;
-}
-
-.mb-ov__valueline {
-    color: var(--mb-text-soft);
-    white-space: normal;
+    opacity: 0.75;
 }
 
 .mb-ov__pct {
@@ -571,6 +616,101 @@
     -unity-text-align: middle-right;
 }
 
-.mb-ov__radarpart {
-    margin-right: 0;
+/* Moneyball-Wert */
+.mb-ov__valuerow {
+    flex-direction: row;
+    align-items: center;
+    padding-bottom: 4px;
+}
+
+.mb-ov__valuebig {
+    font-size: 52px;
+    -unity-font-style: bold;
+    width: 92px;
+    -unity-text-align: middle-center;
+}
+
+.mb-ov__valuelines {
+    flex-grow: 1;
+    margin-left: 12px;
+    padding-left: 12px;
+    border-left-width: 1px;
+    border-color: var(--mb-line);
+}
+
+.mb-ov__valueline {
+    color: var(--mb-text-soft);
+    white-space: normal;
+}
+
+/* Radar */
+.mb-ov__radar {
+    align-self: center;
+    margin: 4px 0 8px 0;
+}
+
+.mb-ov__axis {
+    white-space: normal;
+}
+
+/* ---------- Feinschliff Profil-Panel: kompakte Karten ---------- */
+
+.mb-profile__col {
+    padding: 8px 6px 4px 6px;
+    margin-right: 10px;
+}
+
+.mb-profile__col .mb-prow {
+    padding: 1px 4px;
+    margin-bottom: 0;
+}
+
+.mb-profile__col .mb-prow__bar {
+    width: 28px;
+    margin: 0 6px;
+}
+
+.mb-profile__col .mb-prow__fit {
+    width: 30px;
+}
+
+.mb-profile__col .mb-crit {
+    padding: 1px 2px;
+}
+
+.mb-profile__col .mb-crit__name {
+    min-width: 70px;
+}
+
+.mb-profile__col .mb-crit__val {
+    width: 46px;
+}
+
+.mb-profile__col .mb-crit__thr {
+    width: 52px;
+}
+
+.mb-role-column {
+    width: 158px;
+    margin-right: 8px;
+}
+
+/* ---------- Feinschliff Gesamtansicht: ohne Scrollen auf 1440p ---------- */
+
+.mb-ov > .mb-profile__foot {
+    display: none;
+}
+
+.mb-ov__section {
+    padding: 8px 12px 4px 12px;
+    margin-bottom: 8px;
+}
+
+.mb-ov__role,
+.mb-ov__mrow {
+    height: 20px;
+}
+
+.mb-ov__group {
+    margin-bottom: 2px;
 }

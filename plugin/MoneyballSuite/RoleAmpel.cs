@@ -45,9 +45,9 @@ internal static class RoleAmpel
     static List<string> ColumnOrder = new();
     static readonly HashSet<IntPtr> Painted = new();
 
-    static readonly Color Pass = new(0.18f, 0.80f, 0.44f, 0.22f);
-    static readonly Color Fail = new(0.99f, 0.33f, 0.33f, 0.18f);
-    static readonly Color Unknown = new(1f, 1f, 1f, 0.04f);
+    static readonly Color Pass = new(0.18f, 0.80f, 0.44f, 0.13f);
+    static readonly Color Fail = new(0.94f, 0.39f, 0.38f, 0.11f);
+    static readonly Color Unknown = new(1f, 1f, 1f, 0.03f);
 
     // ---------- Laden ----------
 
