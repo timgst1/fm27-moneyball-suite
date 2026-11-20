@@ -714,3 +714,35 @@
 .mb-ov__group {
     margin-bottom: 2px;
 }
+
+/* ---------- Schwellen-Marken: Trefferfläche, Hover, Tooltip ---------- */
+
+.mb-ov__tickhit {
+    width: 12px;
+    height: 18px;
+    top: -6px;
+    margin-left: -6px;
+    align-items: center;
+}
+
+.mb-ov__tickhit .mb-ov__tick {
+    top: 3px;
+    margin-left: 0;
+}
+
+.mb-ov__tick--hover {
+    width: 3px;
+    background-color: #ffffff;
+    opacity: 1;
+}
+
+.mb-tip {
+    max-width: 340px;
+    padding: 8px 10px;
+    border-radius: 6px;
+    border-width: 1px;
+    border-color: rgba(245, 197, 66, 0.45);
+    background-color: #18201c;
+    color: var(--mb-text);
+    white-space: normal;
+}

@@ -40,6 +40,93 @@ internal static class ProfileOverlay
 
     public static bool IsOpen => _overlay != null && _overlay.panel != null;
 
+    // ---------- Hover-Tooltips für die Schwellen-Marken ----------
+    // Kein Event-Callback über die IL2CPP-Brücke: Mausposition wird pro Frame geprüft (nur bei offener Ansicht).
+    static readonly List<(VisualElement hit, VisualElement line, string text)> Hovers = new();
+    static Label _tip;
+    static VisualElement _hovered;
+
+    static Vector2? MouseScreen()
+    {
+        try
+        {
+            var m = UnityEngine.InputSystem.Mouse.current;
+            if (m != null) return m.position.ReadValue();
+        }
+        catch { }
+        try { return (Vector2)UnityEngine.Input.mousePosition; } catch { return null; }
+    }
+
+    /// <summary>Jeden Frame aufrufen: Tooltip über der Marke unter dem Mauszeiger zeigen.</summary>
+    public static void HoverTick()
+    {
+        if (!IsOpen || _tip == null || Hovers.Count == 0) return;
+        var screen = MouseScreen();
+        if (screen == null) return;
+        var pos = RuntimePanelUtils.ScreenToPanel(_overlay.panel, new Vector2(screen.Value.x, Screen.height - screen.Value.y));
+        VisualElement found = null;
+        string text = null;
+        VisualElement line = null;
+        foreach (var (hit, l, t) in Hovers)
+        {
+            if (hit.panel == null || !hit.worldBound.Contains(pos)) continue;
+            found = hit; text = t; line = l;
+            break;
+        }
+        if (found == null)
+        {
+            if (_hovered != null) { SetHover(null, null); _tip.style.display = DisplayStyle.None; }
+            return;
+        }
+        if (found != _hovered)
+        {
+            SetHover(found, line);
+            _tip.text = text;
+            _tip.style.display = DisplayStyle.Flex;
+        }
+        // Rechts unterhalb des Zeigers, am Fensterrand nach links/oben ausweichen
+        var root = _overlay.worldBound;
+        float x = pos.x + 16, y = pos.y + 16;
+        var w = _tip.resolvedStyle.width; var h = _tip.resolvedStyle.height;
+        if (!float.IsNaN(w) && x + w > root.xMax - 8) x = pos.x - w - 12;
+        if (!float.IsNaN(h) && y + h > root.yMax - 8) y = pos.y - h - 12;
+        _tip.style.left = x - root.x;
+        _tip.style.top = y - root.y;
+    }
+
+    static VisualElement _hoverLine;
+    static void SetHover(VisualElement hit, VisualElement line)
+    {
+        _hoverLine?.RemoveFromClassList("mb-ov__tick--hover");
+        _hovered = hit;
+        _hoverLine = line;
+        _hoverLine?.AddToClassList("mb-ov__tick--hover");
+    }
+
+    /// <summary>Tooltip-Text: Schwelle, Rollen, die sie verlangen, und ob der Spieler sie erfüllt.</summary>
+    static string TickText(string metric, double threshold, string op, double value)
+    {
+        var sym = op == "<=" ? "≤" : "≥";
+        var head = $"{metric} {sym} {ProfilePanel.Format(metric, threshold)}";
+        string roles;
+        if (metric == "Minuten") roles = "Minuten-Schwelle aller Rollen (wächst mit dem Saisonfortschritt)";
+        else
+        {
+            var names = RoleAmpel.All()
+                .Where(r => r.Criteria.Any(c => c.Metric == metric && c.Op == op && Math.Abs(c.Value - threshold) < 1e-9))
+                .Select(r => r.Name).ToList();
+            roles = names.Count == 0 ? "–" : string.Join("\n", names.Select(n => "• " + n));
+        }
+        string verdict;
+        if (double.IsNaN(value)) verdict = "Spielerwert unbekannt";
+        else
+        {
+            var ok = op == "<=" ? value <= threshold : value >= threshold;
+            verdict = $"{(ok ? "✓ erfüllt" : "× verfehlt")} – Spieler: {ProfilePanel.Format(metric, value)}";
+        }
+        return $"{head}\n{roles}\n{verdict}";
+    }
+
     public static void Open()
     {
         Close();
@@ -64,6 +151,12 @@ internal static class ProfileOverlay
         RolePicker.Bind(box, () => { });
         Build(box);
         backdrop.Add(box);
+        _tip = L("", "body-sm", "mb-tip");
+        _tip.style.position = Position.Absolute;
+        _tip.style.display = DisplayStyle.None;
+        _tip.pickingMode = PickingMode.Ignore;
+        backdrop.Add(_tip);
+        _hovered = null;
         root.Add(backdrop);
         _overlay = backdrop;
     }
@@ -72,6 +165,10 @@ internal static class ProfileOverlay
     {
         _overlay?.RemoveFromHierarchy();
         _overlay = null;
+        _tip = null;
+        _hovered = null;
+        _hoverLine = null;
+        Hovers.Clear();
     }
 
     static void Rebuild()
@@ -84,6 +181,9 @@ internal static class ProfileOverlay
 
     static void Build(VisualElement box)
     {
+        Hovers.Clear();
+        _hovered = null;
+        _hoverLine = null;
         var fits = ProfilePanel.ComputeFits();
         var selected = fits.FirstOrDefault(f => f.Role.Id == ProfilePanel._selectedRole) ?? fits.FirstOrDefault();
 
@@ -240,13 +340,18 @@ internal static class ProfileOverlay
                 fill.AddToClassList(cls);
                 fill.style.width = new Length((float)Math.Clamp(double.IsNaN(v) ? 0 : v / scale * 100, 0, 100), LengthUnit.Percent);
                 bar.Add(fill);
-                foreach (var (t, _) in ths)
+                foreach (var (t, op) in ths)
                 {
+                    // Unsichtbare, breitere Trefferfläche mit der sichtbaren 2-px-Marke in der Mitte
+                    var hit = new VisualElement();
+                    hit.AddToClassList("mb-ov__tickhit");
+                    hit.style.position = Position.Absolute;
+                    hit.style.left = new Length((float)Math.Clamp(t / scale * 100, 0, 100), LengthUnit.Percent);
                     var tick = new VisualElement();
                     tick.AddToClassList("mb-ov__tick");
-                    tick.style.position = Position.Absolute;
-                    tick.style.left = new Length((float)Math.Clamp(t / scale * 100, 0, 100), LengthUnit.Percent);
-                    bar.Add(tick);
+                    hit.Add(tick);
+                    bar.Add(hit);
+                    Hovers.Add((hit, tick, TickText(m, t, op, v)));
                 }
                 row.Add(bar);
                 target.Add(row);

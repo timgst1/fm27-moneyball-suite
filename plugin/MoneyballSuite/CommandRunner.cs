@@ -25,6 +25,7 @@ public class CommandRunner : MonoBehaviour
     public static readonly string ResultFile = Path.Combine(Dir, "result.txt");
 
     float _next;
+    static bool _hoverWarned;
 
     void Awake()
     {
@@ -33,6 +34,13 @@ public class CommandRunner : MonoBehaviour
 
     void Update()
     {
+        // Tooltips der Gesamtansicht brauchen jeden Frame die Mausposition
+        if (ProfileOverlay.IsOpen)
+        {
+            try { ProfileOverlay.HoverTick(); }
+            catch (Exception e) { if (!_hoverWarned) { _hoverWarned = true; Plugin.Logger.LogWarning("Hover: " + e); } }
+        }
+
         if (Time.unscaledTime < _next) return;
         _next = Time.unscaledTime + 0.5f;
 
