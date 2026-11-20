@@ -25,6 +25,13 @@ internal static class TableLab
         }
     }
 
+    public static StreamedTable Table(int no) => VisibleTables().ElementAtOrDefault(no);
+
+    /// <summary>Die Spielerdatenbank-Tabelle (#playertable), sonst die größte sichtbare Tabelle.</summary>
+    public static StreamedTable PlayerTable() =>
+        VisibleTables().FirstOrDefault(t => t.name == "playertable")
+        ?? VisibleTables().OrderByDescending(t => t.ItemCount).FirstOrDefault();
+
     static IEnumerable<StreamedTable> VisibleTables()
     {
         foreach (var root in UiDriver.Roots())

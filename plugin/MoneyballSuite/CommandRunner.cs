@@ -88,6 +88,12 @@ public class CommandRunner : MonoBehaviour
                 return UiDriver.Click(arg, nth);
             }
             case "submit": return UiDriver.Submit(arg);
+            case "mbview":
+            {
+                // mbview <gruppe>  (alle, tw, av, iv, dm, zm, fl, om, st)
+                var t = TableLab.PlayerTable();
+                return t == null ? "Keine Tabelle sichtbar." : MoneyballViews.Apply(t, string.IsNullOrEmpty(arg) ? "alle" : arg);
+            }
             case "templates": return TableLab.ListTemplates(arg);
             case "tables": return TableLab.ListTables();
             case "inject":
