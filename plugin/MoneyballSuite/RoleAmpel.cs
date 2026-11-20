@@ -127,6 +127,8 @@ internal static class RoleAmpel
         FitFilter.Cancel();
         FitFilter.ForgetOrder();
         PendingFilter = FitMin > 0;
+        _readyRetries = 0;
+        _readyRetryAt = Time.unscaledTime + 1.5f;
         return $"Rolle aktiv: {role.Name}\n{viewResult}\n{MinutesThreshold.Describe()}\nKriterien: {string.Join("; ", role.Criteria)}\nSortierung: {role.Sort} absteigend";
     }
 
@@ -241,12 +243,18 @@ internal static class RoleAmpel
             return "Filter aus – alle Spieler in Rollen-Sortierung.";
         }
         if (Active == null) return $"Fit-Stufe {FitMin:P0} gesetzt (wirkt nach Rollenwahl).";
-        if (PendingSort != null) { PendingFilter = true; return "Filter startet nach dem Sortieren."; }
+        var tbl = TableLab.PlayerTable();
+        if (PendingSort != null || tbl == null || !ColumnsReady(tbl)) { PendingFilter = true; return "Filter startet, sobald die Spalten stehen und sortiert ist."; }
         return FitFilter.Start(Active, FitMin);
     }
 
     static bool PendingFilter;
     static float _filterAfter;
+    static float _readyRetryAt;
+    static int _readyRetries;
+
+    /// <summary>Hat die Tabelle die Spalten der aktiven Rolle gebaut?</summary>
+    public static bool ColumnsReady(StreamedTable table) => ColumnOrder.Count > 0 && ViewManager.Built(table, ColumnOrder);
 
     static void EnsureFitColumn()
     {
@@ -337,6 +345,19 @@ internal static class RoleAmpel
 
         // Minuten-Kriterium wächst mit dem Spieldatum mit (Datum wird gecacht gelesen)
         Active.Criteria[0].Value = MinutesThreshold.Current();
+
+        // Erst weitermachen, wenn FM die Spalten der Rolle wirklich gebaut hat – sonst treffen
+        // Kopf-Klicks und Zellindizes die Spalten der vorherigen Rolle.
+        if (!ColumnsReady(table))
+        {
+            if (Time.unscaledTime > _readyRetryAt && _readyRetries < 3)
+            {
+                _readyRetries++;
+                _readyRetryAt = Time.unscaledTime + 2f;
+                Plugin.Logger.LogInfo($"Spalten nicht aufgebaut – Versuch {_readyRetries}: " + ViewManager.Apply(table, ColumnOrder));
+            }
+            return;
+        }
 
         if (PendingSort != null)
         {

@@ -52,6 +52,32 @@ internal static class ViewManager
     }
 
     /// <summary>Setzt die Spalten der Ansicht "Moneyball" (legt sie bei Bedarf einmalig an) und zeigt sie.</summary>
+    static List<string> ConfigIds(StreamedTableView v)
+    {
+        var l = new List<string>();
+        var cfg = v.TableConfig;
+        for (int i = 0; cfg != null && i < cfg.Count; i++) l.Add(cfg[i].m_columnID);
+        return l;
+    }
+
+    static bool ConfigMatches(StreamedTableView v, IList<string> columns) => ConfigIds(v).SequenceEqual(columns);
+
+    static void SetConfig(StreamedTableView v, IList<string> columns)
+    {
+        var list = new Il2CppSystem.Collections.Generic.List<StreamedTableView.ColumnConfiguration>();
+        foreach (var col in columns) list.Add(new StreamedTableView.ColumnConfiguration(col, false));
+        v.m_tableConfig = list;
+        v.RebuildLookup(null);
+    }
+
+    /// <summary>Hat die Tabelle genau diese Spalten gebaut?</summary>
+    public static bool Built(StreamedTable t, IList<string> columns)
+    {
+        var ids = new Il2CppSystem.Collections.Generic.List<string>();
+        foreach (var col in columns) ids.Add(col);
+        return t.BuiltColumnsMatch(ids);
+    }
+
     public static string Apply(StreamedTable t, IList<string> columns)
     {
         var c = Collection(t);
@@ -71,13 +97,28 @@ internal static class ViewManager
         {
             view.CreateFromTableConfig(configs, true);
         }
+        // Nach Kopf-Sortierungen übernimmt CreateFromTableConfig die neuen Spalten teils nicht
+        // (Ansicht behält die alten) → Spaltenliste dann direkt setzen.
+        var direct = false;
+        if (!ConfigMatches(view, columns))
+        {
+            SetConfig(view, columns);
+            direct = true;
+        }
+        // Das aktive Ansichtsobjekt der Tabelle kann ein anderes Exemplar sein
+        var cur = t.m_streamedTableView;
+        if (cur != null && cur.Pointer != view.Pointer && NameOf(cur) == ViewName && !ConfigMatches(cur, columns))
+        {
+            SetConfig(cur, columns);
+            direct = true;
+        }
         c.SaveCustomView(view);
 
         var ids = new Il2CppSystem.Collections.Generic.List<string>();
         foreach (var col in columns) ids.Add(col);
 
         // FM baut die Spalten nicht neu, wenn dasselbe Ansichtsobjekt schon aktiv ist → stufenweise erzwingen
-        var steps = new List<string>();
+        var steps = new List<string>(); if (direct) steps.Add("direkt");
         t.UpdateStreamedTableView(view);
         steps.Add("update");
         if (!t.BuiltColumnsMatch(ids))

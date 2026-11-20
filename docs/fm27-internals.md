@@ -64,6 +64,12 @@ Zeilen in `BepInEx\config\MoneyballSuite\cmd.txt` schreiben (UTF-8 ohne BOM), Er
   `DeleteCustomView`, `StreamedTable.UpdateStreamedTableView(view)`, `QueueViewDropdownRefresh()`.
 - `StreamedTable.CreateCustomView(...)` legt bei jedem Aufruf eine "Kopie von …" an → nicht verwenden.
 - Plugin nutzt genau eine Ansicht "Moneyball" (Befehle `views`, `delviews <präfix>`).
+- **Falle:** Nach Kopf-Sortierungen (z. B. einem Filterlauf) übernimmt `view.CreateFromTableConfig(configs, true)`
+  die neuen Spalten nicht mehr – die Ansicht behält still die alten, auch `ReconfigureColumns` + `Rebuild` bauen
+  dann die alten Spalten. Abhilfe: Spaltenliste prüfen und bei Abweichung `view.m_tableConfig` direkt setzen +
+  `RebuildLookup(null)` (auch auf `StreamedTable.m_streamedTableView`, falls anderes Exemplar).
+- Vor Sortieren/Filtern immer `BuiltColumnsMatch(ids)` prüfen; sonst treffen Kopf-Klicks die Spalten der vorherigen Ansicht.
+  Diagnose: Befehl `tablestate` (IsSorting, CanBuild, `m_columnIDs`, …).
 - Achtung: Die Ansicht enthält die Plugin-Spalte `mb-fit`; ohne Plugin kennt FM diese ID nicht.
 
 ## Statistik-Zeitraum
@@ -85,6 +91,7 @@ Zeilen in `BepInEx\config\MoneyballSuite\cmd.txt` schreiben (UTF-8 ohne BOM), Er
   Anzeige-Reihenfolge `m_indices` absteigend passt (Score ≥ 0,98) und sich von bereits erfassten Kriterien unterscheidet.
 - Anzeige: `SourceData[m_indices[v]]`. Filtern = `m_indices` umordnen (Treffer zuerst, gleiche Länge) + `RefreshInternal()`.
   `SourceData` ersetzen → Absturz; `m_indices` kürzen + `Refresh()` → wird zurückgesetzt.
+- Kriterien mit konstanten Sortierwerten werden übersprungen (Status nennt sie), statt den Fit zu verfälschen.
 - Code: `plugin/MoneyballSuite/FitFilter.cs`; Diagnose: `SortProbe.cs` (`probe`, `probecmp`), `mbswap`, `mbtrunc`.
 
 ## Offene Fragen

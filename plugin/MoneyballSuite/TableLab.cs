@@ -54,6 +54,44 @@ internal static class TableLab
         return sb.Length == 0 ? "Keine TableTemplates geladen." : sb.ToString().TrimEnd();
     }
 
+    /// <summary>Bau-/Sortierzustand der Spielertabelle (Diagnose, warum Spalten nicht neu gebaut werden).</summary>
+    public static string TableState()
+    {
+        var t = PlayerTable();
+        if (t == null) return "Keine Tabelle.";
+        var sb = new StringBuilder();
+        void Add(string name, Func<object> get)
+        {
+            try { sb.AppendLine($"{name} = {get()}"); }
+            catch (Exception e) { sb.AppendLine($"{name} = <{e.GetType().Name}: {e.Message}>"); }
+        }
+        Add("IsSorting", () => t.IsSorting);
+        Add("m_isSorting", () => t.m_isSorting);
+        Add("m_isSortingFromBinding", () => t.m_isSortingFromBinding);
+        Add("m_receivedSortingData", () => t.m_receivedSortingData);
+        Add("Dirty", () => t.Dirty);
+        Add("CanBuild", () => t.CanBuild());
+        Add("m_stateChangeDepth", () => t.m_stateChangeDepth);
+        Add("m_pendingDependencies", () => t.m_pendingDependencies);
+        Add("m_waitingForInteraction", () => t.m_waitingForInteraction);
+        Add("m_updateViewAfterBuild", () => t.m_updateViewAfterBuild);
+        Add("m_pendingViewAction", () => t.m_pendingViewAction);
+        Add("m_pendingConditionValidationCount", () => t.m_pendingConditionValidationCount);
+        Add("m_pendingViewConditionCount", () => t.m_pendingViewConditionCount);
+        Add("m_columnConditionsValidated", () => t.m_columnConditionsValidated);
+        Add("m_viewConditionsValidated", () => t.m_viewConditionsValidated);
+        Add("RequiresFullColumnRebuild", () => t.RequiresFullColumnRebuild());
+        Add("m_indices.Count", () => t.m_indices?.Count);
+        Add("SourceData.Count", () => t.SourceData?.Cast<Il2CppSystem.Collections.ICollection>().Count);
+        Add("m_columnIDs", () =>
+        {
+            var ids = t.m_columnIDs; var l = new List<string>();
+            if (ids != null) for (int i = 0; i < ids.Count; i++) l.Add(ids[i]);
+            return string.Join(", ", l);
+        });
+        return sb.ToString();
+    }
+
     public static string ListTables()
     {
         var sb = new StringBuilder();

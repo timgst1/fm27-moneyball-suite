@@ -133,6 +133,7 @@ public class CommandRunner : MonoBehaviour
             }
             case "templates": return TableLab.ListTemplates(arg);
             case "tables": return TableLab.ListTables();
+            case "tablestate": return TableLab.TableState();
             case "inject":
             {
                 // inject <vonSpalte> <neueId>

@@ -25,6 +25,8 @@ internal static class FitFilter
     static (RoleAmpel.Criterion crit, string colId) _current;
     static float _deadline;
     static double[] _captured;
+    /// <summary>Kriterien ohne verwertbare Sortierdaten (z. B. alle Werte gleich) – zählen nicht zum Fit.</summary>
+    static readonly List<RoleAmpel.Criterion> Skipped = new();
     public static string Status = "";
     /// <summary>Quellindizes der Treffer des letzten Filterlaufs.</summary>
     public static HashSet<int> MatchedSources = new();
@@ -39,6 +41,7 @@ internal static class FitFilter
         _minFit = minFit;
         Pending.Clear();
         Data.Clear();
+        Skipped.Clear();
         // Bereits sortierte Spalte nicht zuerst anfordern (Kopf-Klick würde nichts auslösen)
         var sorted = RoleAmpel.LastSortedCol;
         var list = role.Criteria.Select(c => (c, colId: MoneyballViews.Metric[c.Metric]))
@@ -172,6 +175,13 @@ internal static class FitFilter
         switch (_stage)
         {
             case Stage.NeedSort:
+                if (!RoleAmpel.ColumnsReady(t))
+                {
+                    Plugin.Logger.LogWarning("[FitFilter] Spalten der Rolle sind nicht aufgebaut – Abbruch.");
+                    Status = "Filter fehlgeschlagen (Spalten nicht aufgebaut).";
+                    _stage = Stage.Idle;
+                    break;
+                }
                 if (Pending.Count == 0) { _stage = Stage.NeedFinalSort; break; }
                 _current = Pending.Dequeue();
                 _captured = null;
@@ -196,8 +206,14 @@ internal static class FitFilter
                 }
                 if (_captured != null)
                 {
-                    Data[_current.crit] = _captured;
-                    Status = $"Filter läuft: {Data.Count}/{_role.Criteria.Count}";
+                    if (IsConstant(_captured))
+                    {
+                        // FM liefert für manche Spalten keine echten Sortierwerte (alles gleich) → nicht bewertbar
+                        Skipped.Add(_current.crit);
+                        Plugin.Logger.LogWarning($"[FitFilter] {_current.colId}: Sortierwerte konstant – Kriterium wird übersprungen.");
+                    }
+                    else Data[_current.crit] = _captured;
+                    Status = $"Filter läuft: {Data.Count + Skipped.Count}/{_role.Criteria.Count}";
                     _stage = Stage.NeedSort;
                 }
                 else if (Time.unscaledTime > _deadline)
@@ -228,6 +244,18 @@ internal static class FitFilter
                 _stage = Stage.Idle;
                 break;
         }
+    }
+
+    static bool IsConstant(double[] a)
+    {
+        double? first = null;
+        foreach (var v in a)
+        {
+            if (double.IsNaN(v)) continue;
+            if (first == null) first = v;
+            else if (Math.Abs(v - first.Value) > 1e-12) return false;
+        }
+        return true;
     }
 
     static void Apply(StreamedTable t)
@@ -261,7 +289,8 @@ internal static class FitFilter
         MatchedSources = keepSet;
         t.RefreshInternal();
         LastMatches = keep.Count;
-        Status = $"{keep.Count} Treffer (Fit ≥ {_minFit:P0})";
+        var skipNote = Skipped.Count == 0 ? "" : $", ohne {string.Join(", ", Skipped.Select(c => c.Metric))}";
+        Status = $"{keep.Count} Treffer (Fit ≥ {_minFit:P0}{skipNote})";
         Plugin.Logger.LogInfo($"[FitFilter] {_role.Name}: {keep.Count} von {rows} Spielern erfüllen Fit ≥ {_minFit:P0}");
     }
 }
