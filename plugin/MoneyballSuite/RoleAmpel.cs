@@ -121,7 +121,40 @@ internal static class RoleAmpel
         ResetPaint();
         Active = role;
         role.Criteria[0].Value = MinutesThreshold.Current();
-        return $"Rolle aktiv: {role.Name}\n{viewResult}\n{MinutesThreshold.Describe()}\nKriterien: {string.Join("; ", role.Criteria)}\nSortierung empfohlen: {role.Sort}";
+        // Sortieren erst im nächsten Tick – die Spalten werden gerade neu aufgebaut
+        PendingSort = MoneyballViews.Metric[role.Sort];
+        return $"Rolle aktiv: {role.Name}\n{viewResult}\n{MinutesThreshold.Describe()}\nKriterien: {string.Join("; ", role.Criteria)}\nSortierung: {role.Sort} absteigend";
+    }
+
+    // ---------- Sortieren ----------
+
+    static string PendingSort;
+    public static bool SortDescendingFlag = false; // Bedeutung des bool-Parameters von SetSortingBinding (per Test ermittelt)
+
+    /// <summary>Sortiert die Spielertabelle nach einer Spalte (über deren Sortier-Bindung, wie ein Klick auf den Kopf).</summary>
+    public static string SortBy(string colId, bool flag)
+    {
+        var table = TableLab.PlayerTable();
+        if (table == null) return "Keine Tabelle.";
+        var entry = table.EntryForColumn(colId);
+        if (entry == null) return $"Spalte '{colId}' unbekannt.";
+        var path = entry.SortBinding.Path;
+        table.SortedColumn = colId;
+        table.SetSortingBinding(0, path, flag);
+        table.ApplySorting();
+        return $"Sortiert nach {colId} ({path}), flag={flag}";
+    }
+
+    // ---------- Fit-Hervorhebung ----------
+
+    /// <summary>0 = alle normal; 0.75 = unter 75 % abdunkeln; 1 = nur volle Fits hell.</summary>
+    public static double FitMin = 0;
+    static readonly HashSet<IntPtr> DimmedRows = new();
+
+    public static string SetFitMin(double v)
+    {
+        FitMin = v;
+        return FitMin <= 0 ? "Fit-Hervorhebung aus (alle Spieler normal)." : $"Spieler unter {FitMin:P0} Fit werden abgedunkelt.";
     }
 
     static void EnsureFitColumn()
@@ -214,6 +247,14 @@ internal static class RoleAmpel
         // Minuten-Kriterium wächst mit dem Spieldatum mit (Datum wird gecacht gelesen)
         Active.Criteria[0].Value = MinutesThreshold.Current();
 
+        if (PendingSort != null)
+        {
+            var col = PendingSort;
+            PendingSort = null;
+            try { Plugin.Logger.LogInfo(SortBy(col, SortDescendingFlag)); }
+            catch (Exception e) { Plugin.Logger.LogWarning("Sortieren: " + e.Message); }
+        }
+
         int fitIndex = ColumnOrder.IndexOf(FitColumn);
         var metricIndex = Active.Criteria
             .Select(c => (c, idx: ColumnOrder.IndexOf(MoneyballViews.Metric[c.Metric])))
@@ -233,6 +274,12 @@ internal static class RoleAmpel
                 Paint(cell, double.IsNaN(v) ? Unknown : ok ? Pass : Fail);
             }
             if (fitIndex >= 0) WriteFit(Cell(row, fitIndex), pass, total);
+
+            // Fit-Hervorhebung: Zeilen unter der Stufe abdunkeln (Zeilen werden recycelt → immer setzen)
+            var ratio = total == 0 ? 0 : (double)pass / total;
+            bool dim = FitMin > 0 && ratio + 1e-9 < FitMin;
+            row.style.opacity = dim ? 0.28f : 1f;
+            if (dim) DimmedRows.Add(row.Pointer);
         }
         LabelFitHeader(table);
     }
@@ -276,7 +323,11 @@ internal static class RoleAmpel
         var table = TableLab.PlayerTable();
         if (table == null) { Painted.Clear(); return; }
         foreach (var el in UiDriver.WalkPublic(table))
+        {
             if (Painted.Contains(el.Pointer)) el.style.backgroundColor = new StyleColor(StyleKeyword.Null);
+            if (DimmedRows.Contains(el.Pointer)) el.style.opacity = new StyleFloat(StyleKeyword.Null);
+        }
         Painted.Clear();
+        DimmedRows.Clear();
     }
 }

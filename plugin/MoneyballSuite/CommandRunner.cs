@@ -98,6 +98,14 @@ public class CommandRunner : MonoBehaviour
             case "delviews": return ViewManager.Delete(string.IsNullOrEmpty(arg) ? "Kopie von" : arg);
             case "mbminutes": return MinutesThreshold.Describe();
             case "mbpick": return RolePicker.Toggle();
+            case "mbsort":
+            {
+                // mbsort <spalten-id> <true|false>
+                var p = arg.Split(' ');
+                return RoleAmpel.SortBy(p[0], p.Length > 1 && bool.Parse(p[1]));
+            }
+            case "mbsortflag": RoleAmpel.SortDescendingFlag = bool.Parse(arg); return "Sortier-Flag = " + arg;
+            case "mbfit": return RoleAmpel.SetFitMin(double.Parse(arg, System.Globalization.CultureInfo.InvariantCulture));
             case "mbroles": return RoleAmpel.List();
             case "mbreload": return RoleAmpel.Load();
             case "mbrole": return RoleAmpel.Activate(arg);
