@@ -1,0 +1,9 @@
+{
+  "id": "moneyball-suite",
+  "name": "Moneyball Suite",
+  "author": "Tim",
+  "version": "0.0.1",
+  "sheets": [
+    "main.uss"
+  ]
+}

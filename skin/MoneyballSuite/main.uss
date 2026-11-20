@@ -1,0 +1,90 @@
+/*
+  Moneyball Suite – main.uss  (v0.1.0)
+
+  Prinzip: FM27 baut seine gesamte Optik aus Design-Tokens (Custom Properties
+  unter :root, Quelle: FigmaStyleVariables / FMColours). Wir überschreiben nur
+  diese Tokens – keine Layout-Selektoren. Das ist update-robust.
+
+  Palette "Front Office":
+    Grund       #070a09 / #0d1210 / #131a17 / #1c2521   (fast schwarz, leicht grün)
+    Primär      #1f9d55 / #2ecc71                        (Moneyball-Grün)
+    Akzent      #d4a017 / #f5c542                        (Gold)
+    Text        #e8efe9 / #9fb0a6
+*/
+
+:root {
+    /* ---------- UI-Flächen ---------- */
+    --colours-ui-deep: #070a09;
+    --colours-ui-base: #0d1210;
+    --colours-ui-soft: #131a17;
+    --colours-ui-strong: #1c2521;
+    --colours-ui-text-strong: #e8efe9;
+    --colours-ui-text-soft: #9fb0a6;
+    --global-background: #0b100e;
+
+    /* ---------- Markenfarben (ersetzen FM-Lila) ---------- */
+    --brand-theme-primary: #1f9d55;
+    --brand-theme-primary-soft: #2ecc71;
+    --brand-theme-primary-accent: #d4a017;
+    --brand-theme-primary-accent-soft: #f5c542;
+    --brand-theme-light: #2ecc71;
+    --brand-theme-accent: #f5c542;
+    --brand-theme-primary-08: rgba(31, 157, 85, 0.08);
+    --brand-theme-primary-16: rgba(31, 157, 85, 0.16);
+    --brand-theme-primary-70: rgba(31, 157, 85, 0.7);
+    --brand-theme-primary-0: rgba(31, 157, 85, 0);
+    --brand-theme-accent-40: rgba(245, 197, 66, 0.4);
+
+    --colours-brand-foundation-midnight: #070a09;
+    --colours-brand-foundation-midnight-base: #070a09;
+    --colours-brand-foundation-midnight-100: #0d1210;
+    --colours-brand-foundation-midnight-soft: #131a17;
+    --colours-brand-foundation-midnight-60: rgba(19, 26, 23, 0.6);
+    --colours-brand-foundation-midnight-70: rgba(19, 26, 23, 0.7);
+    --colours-brand-foundation-twinight: #0a0f0c;
+    --colours-brand-foundation-twinight-base: #0a0f0c;
+    --colours-brand-foundation-twinight-120: #0f1612;
+    --colours-brand-foundation-twinight-strong: #0f1612;
+    --colours-brand-foundation-twilight: #1f9d55;
+    --colours-brand-foundation-twilight-base: #1f9d55;
+    --colours-brand-foundation-twilight-soft: #2ecc71;
+    --colours-brand-foundation-twilight-strong: #2ecc71;
+    --colours-brand-foundation-horizon: #f5c542;
+    --colours-brand-foundation-horizon-soft: #f8d775;
+    --colours-brand-foundation-horizon-base-soft: #fbe7a8;
+    --colours-brand-foundation-horizon-base-8: rgba(245, 197, 66, 0.08);
+    --colours-brand-foundation-horizon-base-20: rgba(245, 197, 66, 0.2);
+    --colours-brand-tints-horizon-120: #f8d775;
+    --colours-brand-tints-horizon-alpha-8: rgba(245, 197, 66, 0.08);
+    --colours-brand-tints-horizon-alpha-20: rgba(245, 197, 66, 0.2);
+    --colours-brand-tints-horizon-alpha-30: rgba(245, 197, 66, 0.3);
+    --colours-brand-fm25-lilac: #f5c542;
+    --colours-brand-fm-purple-dark: #07120c;
+    --colours-brand-fm-purple: #0f2a1b;
+    --colours-brand-fm-purple-light: #1f9d55;
+
+    /* ---------- Text ---------- */
+    --global-text-primary-mens: #e8efe9;
+    --global-text-secondary-mens: #9fb0a6;
+    --global-text-men-primary: #e8efe9;
+    --global-text-men-secondary: #9fb0a6;
+
+    /* ---------- Datentabellen: ruhig, dicht, gut lesbar ---------- */
+    --data-tables-border: rgba(255, 255, 255, 0.06);
+    --data-tables-background-odd: rgba(255, 255, 255, 0.035);
+    --data-tables-background-accent: rgba(255, 255, 255, 0.03);
+    --data-tables-background-hover: rgba(46, 204, 113, 0.1);
+    --data-tables-background-selected: rgba(46, 204, 113, 0.24);
+    --data-tables-background-focus-cell: #1f6b45;
+    --data-tables-key-accent: #f5c542;
+    --data-tables-preferred-accent: #2ecc71;
+
+    /* ---------- Formen: kantiger, "Terminal"-Look ---------- */
+    --global-radius-large: 4px;
+    --global-radius-regular: 3px;
+    --global-radius-small: 2px;
+    --interaction-global-radius-lg: 4px;
+    --interaction-global-radius-md: 3px;
+    --interaction-global-radius-sm: 2px;
+    --layout-surfaces-border-radius: 2px;
+}

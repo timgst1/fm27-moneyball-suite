@@ -1,0 +1,6 @@
+﻿.venv/
+vendor/
+plugin/**/bin/
+plugin/**/obj/
+*.user
+__pycache__/
