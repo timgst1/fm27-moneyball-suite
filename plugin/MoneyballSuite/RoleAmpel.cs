@@ -82,6 +82,9 @@ internal static class RoleAmpel
         return $"{Roles.Count} Rollen geladen" + (unknown.Count > 0 ? $"; unbekannte Kennzahlen: {string.Join(", ", unknown)}" : "");
     }
 
+    public static void EnsureLoaded() { if (Roles.Count == 0) Load(); }
+    public static IEnumerable<Role> All() { EnsureLoaded(); return Roles.Values; }
+
     public static string List()
     {
         if (Roles.Count == 0) Load();
@@ -200,6 +203,13 @@ internal static class RoleAmpel
         if (Active == null) return;
         var table = TableLab.PlayerTable();
         if (table == null) return;
+        // Nur malen, solange unsere Ansicht aktiv ist – sonst passen die Spaltenindizes nicht
+        var view = table.m_streamedTableView;
+        if (view == null || view.SerialisedName != ViewManager.ViewName)
+        {
+            if (Painted.Count > 0) ResetPaint();
+            return;
+        }
 
         // Minuten-Kriterium wächst mit dem Spieldatum mit (Datum wird gecacht gelesen)
         Active.Criteria[0].Value = MinutesThreshold.Current();

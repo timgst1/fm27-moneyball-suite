@@ -146,6 +146,9 @@ internal static class UiDriver
         if (target == null) return $"Kein sichtbares Element mit Text '{text}' (#{nth}).";
 
         var log = new StringBuilder();
+        // 0) Plugin-eigene Elemente (RolePicker) direkt auslösen
+        for (var e = target; e != null; e = e.parent)
+            if (RolePicker.Actions.TryGetValue(e.Pointer, out var act)) { act(); return $"Plugin-Klick auf #{e.name}"; }
         // 1) Button mit Clickable im Pfad nach oben?
         for (var e = target; e != null; e = e.parent)
         {

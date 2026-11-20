@@ -38,6 +38,8 @@ public class CommandRunner : MonoBehaviour
 
         try { RoleAmpel.Tick(); }
         catch (Exception e) { Plugin.Logger.LogWarning("Ampel: " + e.Message); RoleAmpel.Active = null; }
+        try { RolePicker.Tick(); }
+        catch (Exception e) { Plugin.Logger.LogWarning("RolePicker: " + e.Message); }
 
         if (!File.Exists(CommandFile)) return;
 
@@ -95,6 +97,7 @@ public class CommandRunner : MonoBehaviour
             case "views": return ViewManager.List();
             case "delviews": return ViewManager.Delete(string.IsNullOrEmpty(arg) ? "Kopie von" : arg);
             case "mbminutes": return MinutesThreshold.Describe();
+            case "mbpick": return RolePicker.Toggle();
             case "mbroles": return RoleAmpel.List();
             case "mbreload": return RoleAmpel.Load();
             case "mbrole": return RoleAmpel.Activate(arg);

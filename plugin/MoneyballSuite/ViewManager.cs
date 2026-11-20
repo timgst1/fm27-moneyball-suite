@@ -72,8 +72,27 @@ internal static class ViewManager
             view.CreateFromTableConfig(configs, true);
         }
         c.SaveCustomView(view);
+
+        var ids = new Il2CppSystem.Collections.Generic.List<string>();
+        foreach (var col in columns) ids.Add(col);
+
+        // FM baut die Spalten nicht neu, wenn dasselbe Ansichtsobjekt schon aktiv ist → stufenweise erzwingen
+        var steps = new List<string>();
         t.UpdateStreamedTableView(view);
+        steps.Add("update");
+        if (!t.BuiltColumnsMatch(ids))
+        {
+            t.ApplyViewColumns();
+            steps.Add("apply");
+        }
+        if (!t.BuiltColumnsMatch(ids))
+        {
+            t.ReconfigureColumns(ids);
+            t.Rebuild();
+            steps.Add("reconfigure+rebuild");
+        }
+        var ok = t.BuiltColumnsMatch(ids);
         t.QueueViewDropdownRefresh();
-        return $"Ansicht '{ViewName}' {(created ? "angelegt" : "aktualisiert")} ({columns.Count} Spalten)";
+        return $"Ansicht '{ViewName}' {(created ? "angelegt" : "aktualisiert")} ({columns.Count} Spalten; {string.Join("→", steps)}; passt={ok})";
     }
 }
