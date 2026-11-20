@@ -112,18 +112,11 @@ internal static class RoleAmpel
             if (!cols.Contains(colId)) cols.Add(colId);
         }
 
-        var configs = new Il2CppSystem.Collections.Generic.List<StreamedTableView.ColumnConfiguration>();
-        var ids = new Il2CppSystem.Collections.Generic.List<string>();
-        foreach (var c in cols.Where(c => table.EntryForColumn(c) != null))
-        {
-            configs.Add(new StreamedTableView.ColumnConfiguration(c, false));
-            ids.Add(c);
-        }
-        table.CreateCustomView(configs, ids);
         ColumnOrder = cols.Where(c => table.EntryForColumn(c) != null).ToList();
+        var viewResult = ViewManager.Apply(table, ColumnOrder);
         ResetPaint();
         Active = role;
-        return $"Rolle aktiv: {role.Name}\nKriterien: {string.Join("; ", role.Criteria)}\nSortierung empfohlen: {role.Sort}";
+        return $"Rolle aktiv: {role.Name}\n{viewResult}\nKriterien: {string.Join("; ", role.Criteria)}\nSortierung empfohlen: {role.Sort}";
     }
 
     static void EnsureFitColumn()

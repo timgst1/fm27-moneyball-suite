@@ -57,6 +57,21 @@ Zeilen in `BepInEx\config\MoneyballSuite\cmd.txt` schreiben (UTF-8 ohne BOM), Er
 - **Eigene Spalte funktioniert**: RowData klonen, neue ID, in `m_rowData` + `m_rowDataLookup` einfügen,
   dann `StreamedTable.AddColumn` → Spalte erscheint mit live gebundenen Werten (Plugin-Befehle `inject`, `addcol`).
 
+## Ansichten (Views)
+- Sammlung: `StreamedTable.m_streamedTableViewSettingsCollection` (Spielerdatenbank: `PlayerSearchResultsViewCollection`).
+- Eigene Ansichten = JSON-Dateien unter `%USERPROFILE%\AppData\LocalLow\Sports Interactive\Football Manager 27\<Sammlung>\<Name>.json`.
+- API: `CreateCustomViewFromTableConfig(name, configs)`, `view.CreateFromTableConfig(configs, true)`, `SaveCustomView`,
+  `DeleteCustomView`, `StreamedTable.UpdateStreamedTableView(view)`, `QueueViewDropdownRefresh()`.
+- `StreamedTable.CreateCustomView(...)` legt bei jedem Aufruf eine "Kopie von …" an → nicht verwenden.
+- Plugin nutzt genau eine Ansicht "Moneyball" (Befehle `views`, `delviews <präfix>`).
+- Achtung: Die Ansicht enthält die Plugin-Spalte `mb-fit`; ohne Plugin kennt FM diese ID nicht.
+
+## Statistik-Zeitraum
+- Die Per-90-Spalten binden ohne Zeitraum (`binding.goalsper90.propertyvalue`); der Zeitraum steckt im
+  Tabellenparameter `PlayerStatsScope` (TableTemplate `m_parameters`), den der Bildschirm setzt.
+- In `PlayerTableFactory` gibt es keine eigenen Vorsaison-Spalten (nur Karriere-Summen, Verletzungen letzte Saison).
+- Noch offen: wo die Spielerdatenbank `PlayerStatsScope` setzt und ob er sich umstellen lässt.
+
 ## Offene Fragen
 - Eigener Header-Text (Translation-ID → eigener Text?).
 - Berechnete Werte: Binding-Pfade für eine PersonReference im Plugin auswerten (SI.Bindable-API), dann Zelltext setzen.

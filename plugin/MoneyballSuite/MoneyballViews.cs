@@ -92,17 +92,8 @@ internal static class MoneyballViews
 
         var cols = ColumnsFor(group);
         var missing = cols.Where(c => table.EntryForColumn(c) == null).ToList();
-        // Offizieller Weg (wie FMs "Ansicht anpassen"): eigene Ansicht aus Spaltenkonfigurationen erzeugen
-        var configs = new Il2CppSystem.Collections.Generic.List<StreamedTableView.ColumnConfiguration>();
-        var ids = new Il2CppSystem.Collections.Generic.List<string>();
-        foreach (var c in cols.Except(missing))
-        {
-            configs.Add(new StreamedTableView.ColumnConfiguration(c, false));
-            ids.Add(c);
-        }
-        table.CreateCustomView(configs, ids);
-
-        var sb = new StringBuilder($"Ansicht '{group}': {ids.Count} Spalten gesetzt");
+        RoleAmpel.Active = null;
+        var sb = new StringBuilder($"Gruppe '{group}': " + ViewManager.Apply(table, cols.Except(missing).ToList()));
         if (missing.Count > 0) sb.Append($"; unbekannt: {string.Join(", ", missing)}");
         return sb.ToString();
     }
