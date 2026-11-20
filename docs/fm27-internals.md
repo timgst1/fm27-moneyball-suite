@@ -43,7 +43,24 @@ Stand: 2026-11-20, Spielversion mit Unity `6000.3.18f1-custom`, IL2CPP.
 Zeilen in `BepInEx\config\MoneyballSuite\cmd.txt` schreiben (UTF-8 ohne BOM), Ergebnis in `result.txt`:
 `ping`, `skins`, `rescan`, `select <id>`, `reload`, `manifest <pfad>`, `shot <pfad.png>`.
 
+## Tabellen (verifiziert 2026-11-20)
+- Spaltendefinitionen = `SI.Bindable.TableTemplate` (ScriptableObject, Bundle `ui-tablefactories`), z. B.
+  `PlayerTableFactory` mit 623 `TableTemplate.RowData` (`m_rowData` + `m_rowDataLookup`).
+- RowData: `m_id`, Header-Übersetzung, `m_sortBinding` (z. B. `binding.expectedgoalsper90...`),
+  `m_valueBindings` (RemapInfo from→to, z. B. `binding -> binding.expectedgoalsper90.propertyvalue`),
+  Zell-UXML (`m_uxmlRef`, geladen in `_Uxml_k__BackingField`).
+- Verfügbare Daten (Auszug): xG/90, npxG/90, xA/90, progressive Pässe/90, Pressings/90, Key Passes/90,
+  Tackles/90, Minuten, Ø-Note, Alter, Gehalt (`ContextTeamContract.Wage`), Transferwert (`TransferValueRange`),
+  Vertragsende, Fähigkeit/Potenzial-Sterne. Volle Liste: `tools/extract/table_columns.py` → `vendor/extracted/PlayerTableFactory.json`.
+- Sichtbare Tabelle = `SI.Bindable.StreamedTable` (Spielerdatenbank: `#playertable`), `SourceData` = Liste von
+  `ReferenceTypedValue` (`FM.UI.PersonReference`). API: `EntryForColumn(id)`, `AddColumn(id, index)`, `RemoveColumn`, `OnBindItem(row, index)`.
+- **Eigene Spalte funktioniert**: RowData klonen, neue ID, in `m_rowData` + `m_rowDataLookup` einfügen,
+  dann `StreamedTable.AddColumn` → Spalte erscheint mit live gebundenen Werten (Plugin-Befehle `inject`, `addcol`).
+
 ## Offene Fragen
+- Eigener Header-Text (Translation-ID → eigener Text?).
+- Berechnete Werte: Binding-Pfade für eine PersonReference im Plugin auswerten (SI.Bindable-API), dann Zelltext setzen.
+- Dauerhaftigkeit: Spalte bei jedem Spielstart automatisch injizieren und in gespeicherte Ansichten aufnehmen.
 - Exakte Felder von `skin.json` (vermutlich `name` + `sheets`), Hotkey für Reload.
 - USS-Variablen/Klassen der Standardoberfläche → Bundles entpacken (UnityPy / AssetRipper).
 - Log-Pfad für `[Skins]`-Meldungen.

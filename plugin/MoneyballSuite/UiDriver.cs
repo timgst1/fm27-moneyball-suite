@@ -39,12 +39,19 @@ internal static class UiDriver
         return b.width > 0 && b.height > 0;
     }
 
+    static readonly System.Text.RegularExpressions.Regex RichTag = new("<[^>]+>");
+
     static string TextOf(VisualElement e)
     {
         var t = e.TryCast<TextElement>();
         var s = t?.text;
-        return string.IsNullOrWhiteSpace(s) ? null : s.Replace('\n', ' ').Trim();
+        if (string.IsNullOrWhiteSpace(s)) return null;
+        s = RichTag.Replace(s, "").Replace('\n', ' ').Trim();
+        return s.Length == 0 ? null : s;
     }
+
+    public static string TextOfPublic(VisualElement e) => TextOf(e);
+    public static IEnumerable<VisualElement> WalkPublic(VisualElement root) => Walk(root).Select(x => x.el);
 
     static string Classes(VisualElement e)
     {

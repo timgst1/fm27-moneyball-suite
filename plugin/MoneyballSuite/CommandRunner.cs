@@ -88,6 +88,26 @@ public class CommandRunner : MonoBehaviour
                 return UiDriver.Click(arg, nth);
             }
             case "submit": return UiDriver.Submit(arg);
+            case "templates": return TableLab.ListTemplates(arg);
+            case "tables": return TableLab.ListTables();
+            case "inject":
+            {
+                // inject <vonSpalte> <neueId>
+                var p = arg.Split(' ');
+                return TableLab.Inject(p[0], p[1]);
+            }
+            case "addcol":
+            {
+                // addcol <id> [index] [tabelle]
+                var p = arg.Split(' ');
+                return TableLab.AddColumn(p[0], p.Length > 1 ? int.Parse(p[1]) : 0, p.Length > 2 ? int.Parse(p[2]) : 0);
+            }
+            case "cells":
+            {
+                // cells <tabelle> <spalte> [n]
+                var p = arg.Split(' ');
+                return TableLab.Cells(int.Parse(p[0]), int.Parse(p[1]), p.Length > 2 ? int.Parse(p[2]) : 5);
+            }
             case "shot":
                 ScreenCapture.CaptureScreenshot(arg);
                 return "Screenshot angefordert: " + arg;
