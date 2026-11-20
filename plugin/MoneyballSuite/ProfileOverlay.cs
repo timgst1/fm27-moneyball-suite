@@ -97,8 +97,17 @@ internal static class ProfileOverlay
         head.Add(close);
         box.Add(head);
         var minutes = ProfilePanel.Value("Minuten");
-        box.Add(L($"{ProfilePanel.Format("Minuten", minutes)} Minuten · Schwelle {MinutesThreshold.Current():0} · per 90, laufende Saison · Klick auf eine Rolle zeigt ihr Radar",
-            "body-sm", "mb-popup-hint", "mb-ov__sub"));
+        // Eine Kopfzeile: Minuten links, Liga (farbig) und Vergleichsbasis rechts
+        var subRow = new VisualElement();
+        subRow.AddToClassList("mb-popup-bar");
+        subRow.AddToClassList("mb-ov__sub");
+        subRow.Add(L($"{ProfilePanel.Format("Minuten", minutes)} Minuten · Schwelle {MinutesThreshold.Current():0} · per 90, laufende Saison · Klick auf eine Rolle zeigt ihr Radar",
+            "body-sm", "mb-popup-hint"));
+        var leagueLine = ProfilePanel.LeagueLine();
+        var info = L($"{(leagueLine.Length > 0 ? leagueLine + "  ·  " : "")}{Basis.Describe()}", "body-sm", "mb-popup-hint");
+        if (leagueLine.Length > 0) info.AddToClassList(ProfilePanel.League().inScope ? "mb-pass-text" : "mb-fail-text");
+        subRow.Add(info);
+        box.Add(subRow);
 
         // Links: Rollen oben, Kennzahlen darunter; rechts: Radar. Scrollt, falls der Bildschirm zu niedrig ist.
         var scroll = new ScrollView(ScrollViewMode.Vertical);
@@ -110,7 +119,11 @@ internal static class ProfileOverlay
         left.Add(RolesSection(fits, selected));
         left.Add(MetricsSection());
         cols.Add(left);
-        cols.Add(RadarSection(selected));
+        var right = new VisualElement();
+        right.AddToClassList("mb-ov__radarsec");
+        right.Add(ValueSection(fits));
+        right.Add(RadarSection(selected));
+        cols.Add(right);
         scroll.Add(cols);
         box.Add(scroll);
 
@@ -219,6 +232,7 @@ internal static class ProfileOverlay
                 row.AddToClassList("mb-ov__mrow");
                 row.Add(L(m, "body-sm", "mb-crit__name"));
                 row.Add(L(ProfilePanel.Format(m, v), "body-sm-strong", "mb-crit__val"));
+                row.Add(PctLabel(m, v));
                 var bar = new VisualElement();
                 bar.AddToClassList("mb-ov__mbar");
                 var fill = new VisualElement();
@@ -243,13 +257,47 @@ internal static class ProfileOverlay
 
     // ---------- 3. Radar ----------
 
+    static VisualElement ValueSection(List<ProfilePanel.RoleFit> fits)
+    {
+        var sec = Section("MONEYBALL-WERT · LEISTUNG IM VERHÄLTNIS ZU DEN KOSTEN", "mb-ov__value");
+        var mb = ProfilePanel.ComputeValue(fits);
+        var row = new VisualElement();
+        row.AddToClassList("mb-ov__valuerow");
+        var big = L(double.IsNaN(mb.Score) ? "–" : mb.Score.ToString("0"), "thematic-lg", "mb-ov__valuebig");
+        if (!double.IsNaN(mb.Score)) big.AddToClassList(ProfilePanel.ValueClass(mb.Score) + "-text");
+        row.Add(big);
+        var lines = new VisualElement();
+        lines.AddToClassList("mb-ov__valuelines");
+        var de = System.Globalization.CultureInfo.GetCultureInfo("de-DE");
+        if (mb.Best != null)
+            lines.Add(L($"Leistung {mb.Perf * 100:0}: {mb.Best.Role.Name} {mb.Best.Pass}/{mb.Best.Total}" +
+                        (double.IsNaN(mb.AvgPct) ? " (ohne Vergleichsbasis)" : $", Ø-Perzentil {mb.AvgPct:0}"), "body-sm", "mb-ov__valueline"));
+        lines.Add(L(double.IsNaN(mb.Cost) ? "Kosten: unbekannt" :
+            $"Kosten-Index {mb.Cost * 100:0} (Transferwert + Gehalt {ProfilePanel.Text("wagetext")})", "body-sm", "mb-ov__valueline"));
+        lines.Add(L(double.IsNaN(mb.Age) ? "Alter: –" : $"Alter {mb.Age:0} → ×{mb.AgeF.ToString("0.00", de)}", "body-sm", "mb-ov__valueline"));
+        lines.Add(L(mb.ContractEnd == null ? "Vertrag: –" :
+            $"Vertrag bis {mb.ContractEnd:dd.MM.yyyy}{(double.IsNaN(mb.YearsLeft) ? "" : $" ({mb.YearsLeft.ToString("0.0", de)} J.)")} → ×{mb.ContractF.ToString("0.00", de)}",
+            "body-sm", "mb-ov__valueline"));
+        row.Add(lines);
+        sec.Add(row);
+        return sec;
+    }
+
+    static Label PctLabel(string metric, double v)
+    {
+        var p = Basis.Percentile(metric, v);
+        var lab = L(double.IsNaN(p) ? "" : $"P{p:0}", "body-sm", "mb-ov__pct");
+        lab.AddToClassList(double.IsNaN(p) ? "mb-unknown-text" : p >= 75 ? "mb-pass-text" : p >= 50 ? "mb-near-text" : "mb-low-text");
+        return lab;
+    }
+
     static VisualElement RadarSection(ProfilePanel.RoleFit selected)
     {
-        var sec = Section(selected == null ? "RADAR" : $"RADAR · {selected.Role.Name.ToUpperInvariant()}", "mb-ov__radarsec");
+        var sec = Section(selected == null ? "RADAR" : $"RADAR · {selected.Role.Name.ToUpperInvariant()}", "mb-ov__radarpart");
         if (selected == null) return sec;
-        sec.Add(L("Fläche = Wert relativ zur Schwelle (goldener Ring = Schwelle, außen = 150 %)", "body-sm", "mb-popup-hint"));
+        sec.Add(L("Goldener Ring = Schwelle, außen = 150 %", "body-sm", "mb-popup-hint"));
 
-        const float size = 340f;
+        const float size = 260f;
         var chart = new VisualElement();
         chart.AddToClassList("mb-ov__radar");
         chart.style.width = size;
@@ -262,7 +310,7 @@ internal static class ProfileOverlay
 
         // Achsenbeschriftungen
         int n = axes.Count;
-        float cx = size / 2, cy = size / 2, rad = size / 2 - 58;
+        float cx = size / 2, cy = size / 2, rad = size / 2 - 46;
         for (int i = 0; i < n; i++)
         {
             var ang = -Math.PI / 2 + 2 * Math.PI * i / n;
@@ -287,6 +335,7 @@ internal static class ProfileOverlay
             row.AddToClassList("mb-crit");
             row.Add(L(c.Metric, "body-sm", "mb-crit__name"));
             row.Add(L(ProfilePanel.Format(c.Metric, value), "body-sm-strong", "mb-crit__val"));
+            row.Add(PctLabel(c.Metric, value));
             row.Add(L($"{(c.Op == "<=" ? "≤" : "≥")} {ProfilePanel.Format(c.Metric, threshold)}", "body-sm", "mb-crit__thr"));
             var mark = L(ok == null ? "?" : ok.Value ? "✓" : "×", "body-sm-strong", "mb-crit__mark");
             mark.AddToClassList(ok == null ? "mb-unknown-text" : ok.Value ? "mb-pass-text" : "mb-fail-text");
@@ -311,7 +360,7 @@ internal static class ProfileOverlay
         var p = ctx.painter2D;
         int n = ratios.Count;
         if (n < 3) return;
-        float cx = size / 2, cy = size / 2, rad = size / 2 - 58;
+        float cx = size / 2, cy = size / 2, rad = size / 2 - 46;
         Vector2 Pt(int i, double frac)
         {
             var ang = -Math.PI / 2 + 2 * Math.PI * i / n;

@@ -24,6 +24,6 @@
   <!-- Nach dem Build direkt ins Plugin-Verzeichnis kopieren -->
   <Target Name="DeployToGame" AfterTargets="Build" Condition="'$(DeployToGame)' != 'false'">
     <MakeDir Directories="$(BepInExDir)\plugins\MoneyballSuite" />
-    <Copy SourceFiles="$(TargetPath);$(MSBuildProjectDirectory)\data\roles.json" DestinationFolder="$(BepInExDir)\plugins\MoneyballSuite" />
+    <Copy SourceFiles="$(TargetPath);$(MSBuildProjectDirectory)\data\roles.json;$(MSBuildProjectDirectory)\data\leagues.json" DestinationFolder="$(BepInExDir)\plugins\MoneyballSuite" />
   </Target>
 </Project>

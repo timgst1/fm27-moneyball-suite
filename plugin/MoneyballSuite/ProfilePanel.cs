@@ -40,7 +40,7 @@ internal static class ProfilePanel
         if (Probes.Count > 0 && Probes.Values.All(p => string.IsNullOrEmpty(p.text)) && Time.unscaledTime > _bindAt)
         {
             foreach (var p in Probes.Values) { try { p.BindToData(); } catch { } }
-            try { NameProbe?.BindToData(); } catch { }
+            foreach (var p in Extras.Values) { try { p.BindToData(); } catch { } }
             _bindAt = Time.unscaledTime + 2f;
         }
         Refresh(false);
@@ -79,9 +79,13 @@ internal static class ProfilePanel
             probeBox.Add(st);
             Probes[metric] = st;
         }
-        var nameProbe = MakeProbe("player.Name");
-        probeBox.Add(nameProbe);
-        NameProbe = nameProbe;
+        Extras.Clear();
+        foreach (var (key, path) in ExtraPaths)
+        {
+            var st = MakeProbe(path);
+            probeBox.Add(st);
+            Extras[key] = st;
+        }
         _panel.Add(probeBox);
 
         _content = new VisualElement();
@@ -113,9 +117,113 @@ internal static class ProfilePanel
         return null;
     }
 
-    static SIText NameProbe;
+    // Weitere Spielerdaten (Pfade per Probe im Profil ermittelt, siehe docs)
+    static readonly (string key, string path)[] ExtraPaths =
+    {
+        ("name", "player.Name"),
+        ("nation", "player.Club.Nation.Name"),
+        ("division", "player.Club.Division.Name"),
+        ("tv", "player.TransferValueRange.SortValue"),
+        ("wage", "player.ContextTeamContract.Wage.SortValue"),
+        ("wagetext", "player.ContextTeamContract.Wage.DisplayValue"),
+        ("age", "player.age"),
+        ("contract", "player.fullcontract.EndDate"),
+    };
+    static readonly Dictionary<string, SIText> Extras = new();
     static readonly System.Text.RegularExpressions.Regex Tags = new("<[^>]+>");
-    internal static string PlayerName => NameProbe == null ? "" : Tags.Replace(NameProbe.text ?? "", "").Trim();
+
+    internal static string Text(string key) =>
+        Extras.TryGetValue(key, out var st) && st.text != null && st.text != "…" ? Tags.Replace(st.text, "").Trim() : "";
+    internal static string PlayerName => Text("name");
+
+    // ---------- Liga + Moneyball-Wert ----------
+
+    internal static (string nation, string division, int tier, bool inScope) League()
+    {
+        var nation = Text("nation");
+        var division = Text("division");
+        var tier = LeagueTiers.Of(nation, division);
+        return (nation, division, tier, LeagueTiers.InScope(tier));
+    }
+
+    internal static string LeagueLine()
+    {
+        var (nation, division, tier, inScope) = League();
+        if (string.IsNullOrEmpty(division)) return "";
+        var scope = inScope ? "in deinem Raster" : $"außerhalb deines Rasters ({LeagueTiers.Name(Settings.Tier)})";
+        return $"{division} ({nation}) · {LeagueTiers.Name(tier)}-Liga · {scope}";
+    }
+
+    internal sealed class MbValue
+    {
+        public double Score = double.NaN, Perf, Cost = double.NaN, AgeF = 1, ContractF = 1, AvgPct = double.NaN;
+        public RoleFit Best;
+        public double Age = double.NaN, YearsLeft = double.NaN, TvLow = double.NaN, TvHigh = double.NaN, WageWeek = double.NaN;
+        public DateTime? ContractEnd;
+    }
+
+    static double Num(string key) =>
+        double.TryParse(Text(key), NumberStyles.Float, CultureInfo.InvariantCulture, out var v) ? v : double.NaN;
+
+    /// <summary>
+    /// Moneyball-Wert 0..100: Leistung (Fit der besten Rolle, mit Vergleichsbasis auch deren Ø-Perzentil)
+    /// im Verhältnis zu den Kosten (Transferwert, Gehalt; logarithmisch), korrigiert um Alter und Restlaufzeit.
+    /// </summary>
+    internal static MbValue ComputeValue(List<RoleFit> fits)
+    {
+        var mb = new MbValue();
+        if (fits == null || fits.Count == 0) return mb;
+        mb.Best = fits[0];
+        var pcts = mb.Best.Rows.Where(r => r.c.Metric != "Minuten")
+            .Select(r => Basis.Percentile(r.c.Metric, r.value)).Where(p => !double.IsNaN(p)).ToList();
+        mb.AvgPct = pcts.Count == 0 ? double.NaN : pcts.Average();
+        mb.Perf = double.IsNaN(mb.AvgPct) ? mb.Best.Ratio : 0.5 * mb.Best.Ratio + 0.5 * mb.AvgPct / 100;
+
+        // Transferwert: SortValue = Untergrenze + Obergrenze (letzte 9 Ziffern), interne Währung
+        var tv = Text("tv");
+        if (tv.Length > 9 && tv.All(char.IsDigit))
+        {
+            mb.TvLow = double.Parse(tv[..^9], CultureInfo.InvariantCulture);
+            mb.TvHigh = double.Parse(tv[^9..], CultureInfo.InvariantCulture);
+        }
+        else if (double.TryParse(tv, NumberStyles.Float, CultureInfo.InvariantCulture, out var single)) mb.TvLow = mb.TvHigh = single;
+        mb.WageWeek = Num("wage");
+        double c1 = double.NaN, c2 = double.NaN;
+        if (!double.IsNaN(mb.TvLow))
+        {
+            var mid = Math.Max(1, (mb.TvLow + mb.TvHigh) / 2);
+            c1 = Math.Clamp((Math.Log10(mid) - 4) / 4, 0, 1);          // 10 Tsd. → 0, 100 Mio. → 1
+        }
+        if (!double.IsNaN(mb.WageWeek))
+            c2 = Math.Clamp((Math.Log10(Math.Max(1, mb.WageWeek * 52)) - 4) / 3.5, 0, 1); // 10 Tsd./Jahr → 0, ~3 Mio. → 1
+        mb.Cost = !double.IsNaN(c1) && !double.IsNaN(c2) ? 0.7 * c1 + 0.3 * c2 : !double.IsNaN(c1) ? c1 : c2;
+
+        mb.Age = Num("age");
+        if (!double.IsNaN(mb.Age))
+            mb.AgeF = mb.Age <= 21 ? 1.10 : mb.Age <= 24 ? 1.05 : mb.Age <= 28 ? 1.00 : mb.Age <= 31 ? 0.90 : 0.80;
+
+        // Vertragsende: "GameDate { Data1 = N, … }" → Jahr = N >> 17, Tag im Jahr = (N >> 8) & 0x1FF
+        var m = System.Text.RegularExpressions.Regex.Match(Text("contract"), @"Data1 = (\d+)");
+        if (m.Success && long.TryParse(m.Groups[1].Value, out var raw) && raw > 0)
+        {
+            int year = (int)(raw >> 17), doy = (int)((raw >> 8) & 0x1FF);
+            if (year > 1900 && year < 2200 && doy >= 1 && doy <= 366)
+            {
+                mb.ContractEnd = new DateTime(year, 1, 1).AddDays(doy - 1);
+                var today = MinutesThreshold.GameDate();
+                if (today != null)
+                {
+                    mb.YearsLeft = (mb.ContractEnd.Value - today.Value).TotalDays / 365.25;
+                    mb.ContractF = mb.YearsLeft <= 1 ? 1.10 : mb.YearsLeft <= 2 ? 1.05 : 1.00;
+                }
+            }
+        }
+        var costFactor = double.IsNaN(mb.Cost) ? 1 : 1 - 0.6 * mb.Cost;
+        mb.Score = Math.Clamp(100 * mb.Perf * costFactor * mb.AgeF * mb.ContractF, 0, 100);
+        return mb;
+    }
+
+    internal static string ValueClass(double score) => score >= 70 ? "mb-pass" : score >= 45 ? "mb-near" : "mb-low";
 
     static SIText MakeProbe(string path)
     {
@@ -195,7 +303,7 @@ internal static class ProfilePanel
     static void Refresh(bool force)
     {
         if (_content == null) return;
-        var sig = string.Join("|", Probes.Select(p => p.Value.text)) + "#" + _selectedRole + "#" + _showRadar + "#" + MinutesThreshold.Current();
+        var sig = string.Join("|", Probes.Select(p => p.Value.text)) + "#" + string.Join("|", Extras.Select(p => p.Value.text)) + "#" + Settings.Tier + "#" + Basis.MetricCount + "#" + _selectedRole + "#" + _showRadar + "#" + MinutesThreshold.Current();
         if (!force && sig == _signature) return;
         _signature = sig;
         if (Probes.Values.All(p => string.IsNullOrEmpty(p.text))) { RenderWaiting(); return; }
@@ -224,6 +332,14 @@ internal static class ProfilePanel
         var head = new VisualElement();
         head.AddToClassList("mb-profile__head");
         head.Add(RolePicker.MakeLabel("MONEYBALL", "thematic-md", "mb-profile__title"));
+        var fitsForValue = Probes.Values.All(p => string.IsNullOrEmpty(p.text)) ? null : ComputeFits();
+        var mb = ComputeValue(fitsForValue);
+        if (!double.IsNaN(mb.Score))
+        {
+            var badge = RolePicker.MakeLabel($"MB-Wert {mb.Score:0}", "body-md-strong", "mb-value-badge");
+            badge.AddToClassList(ValueClass(mb.Score) + "-text");
+            head.Add(badge);
+        }
         _headSlot.Add(head);
 
         _footSlot.Clear();
@@ -255,6 +371,13 @@ internal static class ProfilePanel
         _content.Add(RolePicker.MakeLabel(
             $"{(double.IsNaN(minutes) ? "–" : minutes.ToString("0", De))} Minuten · Schwelle {thr.ToString("0", De)} · per 90 laufende Saison",
             "body-sm", "mb-profile__hint"));
+        var leagueLine = LeagueLine();
+        if (leagueLine.Length > 0)
+        {
+            var ll = RolePicker.MakeLabel(leagueLine, "body-sm", "mb-profile__hint", "mb-profile__league");
+            ll.AddToClassList(League().inScope ? "mb-pass-text" : "mb-fail-text");
+            _content.Add(ll);
+        }
 
         var selected = fits.FirstOrDefault(f => f.Role.Id == _selectedRole) ?? fits[0];
         var cols = new VisualElement();

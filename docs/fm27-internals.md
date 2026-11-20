@@ -113,6 +113,27 @@ Zeilen in `BepInEx\config\MoneyballSuite\cmd.txt` schreiben (UTF-8 ohne BOM), Er
   setzen, Delegat am Leben halten, dann `ctx.painter2D` (`BeginPath/MoveTo/LineTo/ClosePath/Fill(FillRule.NonZero)/Stroke`).
 - UI-Maßstab bei 3440×1440: Bildschirm ≈ 2265 × 945 UI-Pixel → Overlay-Höhe knapp halten (Zeilen 22 px), sonst scrollt es.
 
+## Liga-Stufe, Vergleichsbasis, Moneyball-Wert
+- **Kempis Stufen** (Elite / Pro / Semi-Pro) legen fest, *welche Ligen* gescoutet werden, nicht eigene Schwellen.
+  Zuordnung in `plugin/MoneyballSuite/data/leagues.json` (Vereinsland + Liganame als Regex, deutsche FM27-Namen).
+  FM27-Besonderheiten: Österreichs 1. Liga heißt „1. Liga“, Portugal „Premier League“, Rumänien „Rumäniens First League“,
+  Serbien „SuperLeague“, MLS „MLS“, Belgiens 2. Liga „Challenger Pro League“ (nicht Elite!). Prüfen mit `mbleagues`.
+- **Ligen aller Spieler der Suche:** Sortierbindung einer vorhandenen Spalte kurz umbiegen (`RowData.m_sortBinding`):
+  `club-and-division` → `binding.Club.Division.Name`, `position` → `binding.Club.Nation.Name`; Kopf-Klick → FM streamt die Texte.
+  Jede Spalte nur einmal pro Lauf (zweiter Klick kehrt nur die Richtung um, ohne neue Bindung). Danach Bindung zurücksetzen.
+- Link-Texte kommen als `Base64-Block + Name` (Block = Link-Daten, endet mit `Int32-Länge + Tooltip-Text`, dazwischen
+  Steuerzeichen 0x02/0x01) → `FitFilter.CleanLinkText`. Spieler ohne Verein liefern `SI.Bindable.NullReference`.
+- **Vergleichsbasis** (`Basis.cs`, `BasisRunner.cs`): Verteilungen je Kennzahl (Spieler ≥ Minuten-Schwelle) → Perzentile.
+  Jeder Filterlauf aktualisiert seine Kennzahlen; „Vergleichsbasis erfassen“ holt alle 29 in 5 Blöcken (~4 Min.).
+  Gespeichert in `BepInEx/config/MoneyballSuite/basis.json`; eigene Stufe in `settings.json`.
+- **Profil-Pfade:** `player.Club.Division.Name`, `player.Club.Nation.Name`, `player.Club.Division.Reputation`,
+  `player.TransferValueRange.SortValue` (Unter- + Obergrenze, letzte 9 Ziffern = Obergrenze, interne Währung),
+  `player.ContextTeamContract.Wage.SortValue` (pro Woche) / `.DisplayValue`, `player.age`,
+  `player.fullcontract.EndDate` (`GameDate { Data1 = N }`: Jahr = N >> 17, Tag im Jahr = (N >> 8) & 0x1FF).
+- **Moneyball-Wert** 0–100 = 100 × Leistung × (1 − 0,6 × Kosten) × Alter × Vertrag. Leistung = Fit der besten Rolle
+  (mit Basis: Mittel aus Fit und Ø-Perzentil ihrer Kriterien); Kosten = 0,7 × log-Transferwert + 0,3 × log-Jahresgehalt;
+  Alter ≤21 ×1,10 … >31 ×0,80; Restlaufzeit ≤1 J. ×1,10, ≤2 J. ×1,05. Eigene Gewichtung, nicht aus dem Guide.
+
 ## Offene Fragen
 - Eigener Header-Text (Translation-ID → eigener Text?).
 - Berechnete Werte: Binding-Pfade für eine PersonReference im Plugin auswerten (SI.Bindable-API), dann Zelltext setzen.

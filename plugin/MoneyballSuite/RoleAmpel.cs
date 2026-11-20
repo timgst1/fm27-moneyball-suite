@@ -103,7 +103,12 @@ internal static class RoleAmpel
             return "Rollen-Ampel aus.";
         }
         if (!Roles.TryGetValue(id, out var role)) return $"Unbekannte Rolle '{id}'. Liste: mbroles";
+        return ActivateRole(role, true);
+    }
 
+    /// <summary>Rolle (auch eine temporäre, z. B. für die Vergleichsbasis) anzeigen. autoFilter: Fit-Filter danach starten.</summary>
+    public static string ActivateRole(Role role, bool autoFilter)
+    {
         var table = TableLab.PlayerTable();
         if (table == null) return "Keine Spielertabelle sichtbar.";
 
@@ -126,7 +131,7 @@ internal static class RoleAmpel
         LastSortedCol = null;
         FitFilter.Cancel();
         FitFilter.ForgetOrder();
-        PendingFilter = FitMin > 0;
+        PendingFilter = autoFilter && FitMin > 0;
         _readyRetries = 0;
         _readyRetryAt = Time.unscaledTime + 1.5f;
         return $"Rolle aktiv: {role.Name}\n{viewResult}\n{MinutesThreshold.Describe()}\nKriterien: {string.Join("; ", role.Criteria)}\nSortierung: {role.Sort} absteigend";

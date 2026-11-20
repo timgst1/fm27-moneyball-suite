@@ -42,6 +42,8 @@ public class CommandRunner : MonoBehaviour
         catch (Exception e) { Plugin.Logger.LogWarning("FitFilter: " + e); FitFilter.Cancel(); }
         try { RolePicker.Tick(); }
         catch (Exception e) { Plugin.Logger.LogWarning("RolePicker: " + e.Message); }
+        try { BasisRunner.Tick(); }
+        catch (Exception e) { Plugin.Logger.LogWarning("BasisRunner: " + e); BasisRunner.Cancel(); }
         try { ProfilePanel.Tick(); }
         catch (Exception e) { Plugin.Logger.LogWarning("ProfilePanel: " + e); }
 
@@ -141,6 +143,17 @@ public class CommandRunner : MonoBehaviour
             case "probebind": return ProfileLab.ProbeBind(arg);
             case "probetext": return ProfileLab.ProbeText(arg);
             case "openlink": return ProfileLab.OpenLink(arg);
+            case "mbbasis": return arg == "status" ? Basis.Describe() : BasisRunner.Start();
+            case "mbtier":
+                if (int.TryParse(arg, out var tierArg)) Settings.Tier = tierArg;
+                return $"Meine Stufe: {LeagueTiers.Name(Settings.Tier)}";
+            case "mbleagues": return FitFilter.LeagueReport();
+            case "mbleague":
+            {
+                // mbleague <Land>|<Liga> – Zuordnung testen
+                var p = arg.Split('|');
+                return p.Length < 2 ? "Format: mbleague Land|Liga" : $"{p[1]} ({p[0]}) → {LeagueTiers.Name(LeagueTiers.Of(p[0], p[1]))}";
+            }
             case "inject":
             {
                 // inject <vonSpalte> <neueId>

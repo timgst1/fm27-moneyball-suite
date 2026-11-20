@@ -191,6 +191,30 @@ internal static class RolePicker
         bar.Add(chips);
         panel.Add(bar);
 
+        // Zeile: eigene Liga-Stufe (welche Ligen gescoutet werden) + Vergleichsbasis für Perzentile
+        var bar2 = new VisualElement();
+        bar2.AddToClassList("mb-popup-bar");
+        var tierChips = new VisualElement();
+        tierChips.AddToClassList("mb-chips");
+        tierChips.Add(MakeLabel("Meine Stufe – Ligen scouten bis:", "body-sm", "mb-popup-hint"));
+        for (int t = 0; t < 3; t++)
+        {
+            var tier = t;
+            var chip = MakeLabel(t == 2 ? "Semi-Pro (alle)" : LeagueTiers.Name(t), "body-sm", "mb-chip");
+            chip.EnableInClassList("mb-chip--active", Settings.Tier == tier);
+            Bind(chip, () => { Settings.Tier = tier; ClosePopup(); OpenPopup(); });
+            tierChips.Add(chip);
+        }
+        bar2.Add(tierChips);
+        var basisChips = new VisualElement();
+        basisChips.AddToClassList("mb-chips");
+        basisChips.Add(MakeLabel(Basis.Describe(), "body-sm", "mb-popup-hint"));
+        var basisChip = MakeLabel(BasisRunner.Running ? "Erfassung läuft …" : "Vergleichsbasis erfassen (~3 Min.)", "body-sm", "mb-chip");
+        Bind(basisChip, () => { Plugin.Logger.LogInfo(BasisRunner.Start()); ClosePopup(); });
+        basisChips.Add(basisChip);
+        bar2.Add(basisChips);
+        panel.Add(bar2);
+
         var grid = new VisualElement();
         grid.AddToClassList("mb-role-grid");
         foreach (var (prefix, groupTitle) in Groups)

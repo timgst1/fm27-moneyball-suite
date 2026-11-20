@@ -522,3 +522,55 @@
 .mb-ov__axis {
     white-space: normal;
 }
+
+/* ---------- Liga-Stufe, Moneyball-Wert, Perzentile ---------- */
+
+.mb-value-badge {
+    padding: 1px 10px;
+    border-width: 1px;
+    border-color: rgba(255, 255, 255, 0.18);
+    border-radius: 10px;
+}
+
+.mb-profile__league {
+    margin-top: -6px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.mb-ov__value {
+    margin-bottom: 6px;
+}
+
+.mb-ov__valuerow {
+    flex-direction: row;
+    align-items: center;
+}
+
+.mb-ov__valuebig {
+    font-size: 54px;
+    -unity-font-style: bold;
+    width: 96px;
+    -unity-text-align: middle-center;
+}
+
+.mb-ov__valuelines {
+    flex-grow: 1;
+    margin-left: 10px;
+}
+
+.mb-ov__valueline {
+    color: var(--mb-text-soft);
+    white-space: normal;
+}
+
+.mb-ov__pct {
+    width: 38px;
+    flex-shrink: 0;
+    -unity-text-align: middle-right;
+}
+
+.mb-ov__radarpart {
+    margin-right: 0;
+}
