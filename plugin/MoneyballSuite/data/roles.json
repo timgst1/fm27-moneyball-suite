@@ -1,0 +1,62 @@
+{
+  "_source": "Schwellwerte nach 'FM27 Moneyball Made Simple' (Kempi). Nur für privaten Gebrauch.",
+  "minMinutes": 2000,
+  "roles": [
+    { "id": "tw-ngk",  "name": "TW – Torwart",                 "sort": "xGP/90",      "criteria": [["Saves%", ">=", 80], ["xGP/90", ">=", 0.25], ["Fehler->Tor", "<=", 1]] },
+    { "id": "tw-bpgk", "name": "TW – Mitspielender Torwart",    "sort": "xGP/90",      "criteria": [["Saves%", ">=", 70], ["xGP/90", ">=", 0.25], ["Pass%", ">=", 80], ["Fehler->Tor", "<=", 1]] },
+
+    { "id": "av-iwb",  "name": "AV – Inverser AV",              "sort": "OP-KP/90",    "criteria": [["OP-KP/90", ">=", 1.5], ["Dribbl/90", ">=", 1.5], ["BallGew/90", "<=", 10]] },
+    { "id": "av-pwb",  "name": "AV – Offensiver AV",            "sort": "xA/90",       "criteria": [["OP-KP/90", ">=", 1.5], ["xA/90", ">=", 0.10], ["Dribbl/90", ">=", 1.5], ["Interc/90", ">=", 2.0]] },
+    { "id": "av-wb",   "name": "AV – Flügelverteidiger",        "sort": "OP-KP/90",    "criteria": [["Dribbl/90", ">=", 1.0], ["Sprints/90", ">=", 8], ["OP-Flanken/90", ">=", 1.0], ["OP-Flanken%", ">=", 20], ["OP-KP/90", ">=", 1.0]] },
+    { "id": "av-ifb",  "name": "AV – Defensiver AV",            "sort": "BallGew/90",  "criteria": [["Pass%", ">=", 90], ["BallVerl/90", "<=", 10], ["Interc/90", ">=", 3.0], ["Tackle%", ">=", 80], ["Blocks/90", ">=", 0.25]] },
+    { "id": "av-fb",   "name": "AV – Außenverteidiger",         "sort": "BallGew/90",  "criteria": [["Flanken%", ">=", 20], ["Tackle%", ">=", 80], ["OP-Flanken/90", ">=", 1.5], ["Interc/90", ">=", 2.5]] },
+
+    { "id": "iv-ncb",  "name": "IV – Kompromissloser IV",       "sort": "Kopfball%",   "criteria": [["Tackle%", ">=", 80], ["Blocks/90", ">=", 1.0], ["Kopfball%", ">=", 70], ["Klärungen/90", ">=", 1.0]] },
+    { "id": "iv-cb",   "name": "IV – Innenverteidiger",         "sort": "Interc/90",   "criteria": [["Tackle%", ">=", 80], ["Blocks/90", ">=", 1.0], ["Interc/90", ">=", 2.5], ["Kopfball%", ">=", 70]] },
+    { "id": "iv-acb",  "name": "IV – Vorrückender IV",          "sort": "ProgPass/90", "criteria": [["Tackle%", ">=", 70], ["Interc/90", ">=", 2.5], ["ProgPass/90", ">=", 2.5], ["Dribbl/90", ">=", 0.5]] },
+    { "id": "iv-wcb",  "name": "IV – Halbverteidiger",          "sort": "ProgPass/90", "criteria": [["Tackle%", ">=", 70], ["Interc/90", ">=", 2.5], ["ProgPass/90", ">=", 2.5], ["Dribbl/90", ">=", 1.0], ["OP-Flanken/90", ">=", 1.0]] },
+    { "id": "iv-ocb",  "name": "IV – Überlappender IV",         "sort": "ProgPass/90", "criteria": [["Tackle%", ">=", 70], ["Interc/90", ">=", 2.5], ["ProgPass/90", ">=", 2.5], ["Dribbl/90", ">=", 0.5], ["OP-Flanken/90", ">=", 1.0]] },
+    { "id": "iv-bpd",  "name": "IV – Spielaufbauender IV",      "sort": "ProgPass/90", "criteria": [["Tackle%", ">=", 80], ["Pass%", ">=", 90], ["Blocks/90", ">=", 0.75], ["Interc/90", ">=", 2.5], ["ProgPass/90", ">=", 3.25], ["BallGew/90", ">=", 10]] },
+
+    { "id": "wb-iwb",  "name": "WB – Inverser Wingback",        "sort": "OP-KP/90",    "criteria": [["OP-KP/90", ">=", 1.5], ["Dribbl/90", ">=", 1.5], ["BallGew/90", "<=", 10]] },
+    { "id": "wb-pwb",  "name": "WB – Spielmachender Wingback",  "sort": "xA/90",       "criteria": [["OP-KP/90", ">=", 1.5], ["xA/90", ">=", 0.10], ["Dribbl/90", ">=", 1.5]] },
+    { "id": "wb-awb",  "name": "WB – Offensiver Wingback",      "sort": "xA/90",       "criteria": [["Dribbl/90", ">=", 1.5], ["Sprints/90", ">=", 10], ["OP-Flanken/90", ">=", 1.0], ["OP-KP/90", ">=", 1.0], ["xA/90", ">=", 0.10]] },
+    { "id": "wb-wb",   "name": "WB – Wingback",                 "sort": "OP-KP/90",    "criteria": [["Dribbl/90", ">=", 1.0], ["Sprints/90", ">=", 9], ["OP-Flanken/90", ">=", 1.0], ["OP-Flanken%", ">=", 20], ["OP-KP/90", ">=", 1.0]] },
+
+    { "id": "dm-hb",   "name": "DM – Halbverteidiger (HB)",     "sort": "BallGew/90",  "criteria": [["Pass%", ">=", 90], ["Pässe/90", ">=", 60], ["BallVerl/90", "<=", 10], ["Interc/90", ">=", 2.5], ["Klärungen/90", ">=", 1.0]] },
+    { "id": "dm-bbm",  "name": "DM – Box-to-Box",               "sort": "BallGew/90",  "criteria": [["Pass%", ">=", 80], ["Tackle%", ">=", 70], ["Sprints/90", ">=", 8], ["xA/90", ">=", 0.10], ["xG/90", ">=", 0.10], ["BallGew/90", ">=", 10]] },
+    { "id": "dm-dlp",  "name": "DM – Tiefer Spielmacher",       "sort": "ProgPass/90", "criteria": [["BallVerl/90", "<=", 10], ["OP-KP/90", ">=", 1.0], ["Interc/90", ">=", 1.0], ["Pass%", ">=", 90], ["ProgPass/90", ">=", 6.75], ["xA/90", ">=", 0.10]] },
+    { "id": "dm-bbp",  "name": "DM – Box-to-Box-Spielmacher",   "sort": "OP-KP/90",    "criteria": [["OP-KP/90", ">=", 1.5], ["Distanz/90", ">=", 12.0], ["Dribbl/90", ">=", 2.0]] },
+    { "id": "dm-dm",   "name": "DM – Defensiver Mittelfeldspieler", "sort": "BallGew/90", "criteria": [["BallVerl/90", "<=", 100], ["Interc/90", ">=", 2.5], ["BallGew/90", ">=", 10], ["Tackle%", ">=", 80], ["Blocks/90", ">=", 0.5], ["Klärungen/90", ">=", 0.5]] },
+
+    { "id": "zm-chm",  "name": "ZM – Halbraum-Mittelfeldspieler", "sort": "xG/90",     "criteria": [["Dribbl/90", ">=", 2.0], ["OP-KP/90", ">=", 1.5], ["xG/90", ">=", 0.20], ["xA/90", ">=", 0.10], ["Sprints/90", ">=", 8]] },
+    { "id": "zm-am",   "name": "ZM – Offensiver Mittelfeldspieler", "sort": "xG/90",   "criteria": [["xG/90", ">=", 0.20], ["xA/90", ">=", 0.20], ["OP-KP/90", ">=", 1.5], ["Dribbl/90", ">=", 1.5], ["SoT%", ">=", 30]] },
+    { "id": "zm-ap",   "name": "ZM – Spielmacher",              "sort": "xA/90",       "criteria": [["xA/90", ">=", 0.20], ["OP-KP/90", ">=", 2.0], ["Dribbl/90", ">=", 2.0]] },
+    { "id": "zm-mpm",  "name": "ZM – Laufstarker Spielmacher",  "sort": "OP-KP/90",    "criteria": [["OP-KP/90", ">=", 2.0], ["Distanz/90", ">=", 10.0], ["BallVerl/90", "<=", 10]] },
+    { "id": "zm-cm",   "name": "ZM – Zentraler Mittelfeldspieler", "sort": "xA/90",    "criteria": [["Sprints/90", ">=", 8], ["xG/90", ">=", 0.10], ["xA/90", ">=", 0.10], ["OP-KP/90", ">=", 1.5], ["ProgPass/90", ">=", 3.5]] },
+
+    { "id": "fm-pw",   "name": "FM – Spielmachender Flügel",    "sort": "xA/90",       "criteria": [["OP-KP/90", ">=", 2.0], ["xA/90", ">=", 0.10], ["Assists/90", ">=", 0.10], ["Dribbl/90", ">=", 2.0]] },
+    { "id": "fm-iw",   "name": "FM – Inverser Flügel",          "sort": "xA/90",       "criteria": [["Dribbl/90", ">=", 3.0], ["OP-KP/90", ">=", 2.0], ["xG/90", ">=", 0.10], ["xA/90", ">=", 0.10], ["OP-Flanken/90", ">=", 2.0], ["Flanken%", ">=", 20], ["Sprints/90", ">=", 7]] },
+    { "id": "fm-wm",   "name": "FM – Flügelmittelfeldspieler",  "sort": "xA/90",       "criteria": [["OP-Flanken/90", ">=", 2.0], ["Flanken%", ">=", 20], ["OP-KP/90", ">=", 2.0], ["xA/90", ">=", 0.10]] },
+    { "id": "fm-w",    "name": "FM – Flügelspieler",            "sort": "Dribbl/90",   "criteria": [["Dribbl/90", ">=", 3.0], ["OP-Flanken/90", ">=", 1.25], ["Flanken%", ">=", 20], ["OP-KP/90", ">=", 1.0], ["xA/90", ">=", 0.10], ["Sprints/90", ">=", 9]] },
+
+    { "id": "om-chm",  "name": "OM – Halbraum-Angreifer",       "sort": "xG/90",       "criteria": [["Dribbl/90", ">=", 2.0], ["xG/90", ">=", 0.20], ["OP-KP/90", ">=", 1.5], ["xA/90", ">=", 0.10], ["Sprints/90", ">=", 8]] },
+    { "id": "om-ss",   "name": "OM – Hängende Spitze",          "sort": "npxG/90",     "criteria": [["Tore/90", ">=", 0.20], ["xA/90", ">=", 0.10], ["SoT%", ">=", 30], ["SoT/90", ">=", 1.0], ["Dribbl/90", ">=", 1.5], ["OP-KP/90", ">=", 1.0]] },
+    { "id": "om-fr",   "name": "OM – Freigeist",                "sort": "OP-KP/90",    "criteria": [["xG/90", ">=", 0.20], ["xA/90", ">=", 0.10], ["OP-KP/90", ">=", 1.5], ["Dribbl/90", ">=", 2.0], ["SoT%", ">=", 30], ["Sprints/90", ">=", 8]] },
+    { "id": "om-ap",   "name": "OM – Spielmacher",              "sort": "xA/90",       "criteria": [["xG/90", ">=", 0.10], ["xA/90", ">=", 0.20], ["OP-KP/90", ">=", 2.0], ["Assists/90", ">=", 0.10]] },
+    { "id": "om-am",   "name": "OM – Offensiver Mittelfeldspieler", "sort": "xA/90",   "criteria": [["xG/90", ">=", 0.20], ["xA/90", ">=", 0.20], ["OP-KP/90", ">=", 1.5], ["Dribbl/90", ">=", 1.5], ["SoT%", ">=", 30]] },
+
+    { "id": "fl-wfd",  "name": "FL – Breiter Angreifer",        "sort": "xG/90",       "criteria": [["Dribbl/90", ">=", 3.0], ["Tore/90", ">=", 0.20], ["xG/90", ">=", 0.20], ["SoT%", ">=", 30], ["OP-KP/90", ">=", 1.5], ["xA/90", ">=", 0.10], ["Sprints/90", ">=", 8]] },
+    { "id": "fl-pw",   "name": "FL – Spielmachender Flügel",    "sort": "xA/90",       "criteria": [["OP-KP/90", ">=", 2.5], ["xA/90", ">=", 0.20], ["Assists/90", ">=", 0.10], ["Dribbl/90", ">=", 2.0]] },
+    { "id": "fl-iw",   "name": "FL – Inverser Flügel",          "sort": "xA/90",       "criteria": [["Dribbl/90", ">=", 3.5], ["OP-KP/90", ">=", 2.0], ["xG/90", ">=", 0.10], ["xA/90", ">=", 0.10], ["OP-Flanken/90", ">=", 2.0]] },
+    { "id": "fl-if",   "name": "FL – Inverser Stürmer",         "sort": "xG/90",       "criteria": [["Dribbl/90", ">=", 3.0], ["Tore/90", ">=", 0.20], ["xG/90", ">=", 0.20], ["SoT%", ">=", 40], ["OP-KP/90", ">=", 0.5], ["xA/90", ">=", 0.10], ["Sprints/90", ">=", 9]] },
+    { "id": "fl-w",    "name": "FL – Flügelspieler",            "sort": "Dribbl/90",   "criteria": [["Dribbl/90", ">=", 4.0], ["OP-Flanken/90", ">=", 1.0], ["OP-KP/90", ">=", 1.0], ["xA/90", ">=", 0.10], ["Sprints/90", ">=", 9]] },
+
+    { "id": "st-tf",   "name": "ST – Zielspieler",              "sort": "npxG/90",     "criteria": [["Größe", ">=", 183], ["Tore/90", ">=", 0.30], ["SoT%", ">=", 50], ["Kopfball%", ">=", 50], ["OP-KP/90", ">=", 0.5]] },
+    { "id": "st-p",    "name": "ST – Knipser",                  "sort": "Tore/90",     "criteria": [["npxG/90", ">=", 0.25], ["Tore/90", ">=", 0.50], ["SoT%", ">=", 60], ["Conversion%", ">=", 20]] },
+    { "id": "st-dlf",  "name": "ST – Hängender Stürmer (DLF)",  "sort": "npxG/90",     "criteria": [["Tore/90", ">=", 0.20], ["OP-KP/90", ">=", 1.5], ["xA/90", ">=", 0.10], ["Pass%", ">=", 80], ["ProgPass/90", ">=", 1.25]] },
+    { "id": "st-f9",   "name": "ST – Falsche Neun",             "sort": "xA/90",       "criteria": [["OP-KP/90", ">=", 1.0], ["xA/90", ">=", 0.10], ["Dribbl/90", ">=", 1.0], ["Tore/90", ">=", 0.20], ["Pass%", ">=", 80], ["ProgPass/90", ">=", 3.0]] },
+    { "id": "st-chf",  "name": "ST – Pressing-Stürmer (CHF)",   "sort": "npxG/90",     "criteria": [["Tore/90", ">=", 0.30], ["SoT%", ">=", 30], ["OP-KP/90", ">=", 0.5], ["Dribbl/90", ">=", 2.0], ["Sprints/90", ">=", 7]] },
+    { "id": "st-cfd",  "name": "ST – Mittelstürmer (CFD)",      "sort": "Tore/90",     "criteria": [["npxG/90", ">=", 0.25], ["Tore/90", ">=", 0.30], ["SoT%", ">=", 50], ["Conversion%", ">=", 10], ["OP-KP/90", ">=", 0.5], ["Dribbl/90", ">=", 1.0]] }
+  ]
+}

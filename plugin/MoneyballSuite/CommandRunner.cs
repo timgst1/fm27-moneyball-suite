@@ -35,6 +35,10 @@ public class CommandRunner : MonoBehaviour
     {
         if (Time.unscaledTime < _next) return;
         _next = Time.unscaledTime + 0.5f;
+
+        try { RoleAmpel.Tick(); }
+        catch (Exception e) { Plugin.Logger.LogWarning("Ampel: " + e.Message); RoleAmpel.Active = null; }
+
         if (!File.Exists(CommandFile)) return;
 
         string[] lines;
@@ -88,6 +92,10 @@ public class CommandRunner : MonoBehaviour
                 return UiDriver.Click(arg, nth);
             }
             case "submit": return UiDriver.Submit(arg);
+            case "mbroles": return RoleAmpel.List();
+            case "mbreload": return RoleAmpel.Load();
+            case "mbrole": return RoleAmpel.Activate(arg);
+            case "rowdump": return RoleAmpel.RowDump(string.IsNullOrEmpty(arg) ? 2 : int.Parse(arg));
             case "mbview":
             {
                 // mbview <gruppe>  (alle, tw, av, iv, dm, zm, fl, om, st)

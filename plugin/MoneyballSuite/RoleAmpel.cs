@@ -1,0 +1,274 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using System.Text;
+using System.Text.Json;
+using System.Text.RegularExpressions;
+using SI.Bindable;
+using UnityEngine;
+using UnityEngine.UIElements;
+
+namespace MoneyballSuite;
+
+/// <summary>
+/// Rollen-Ampel: zeigt für eine gewählte Rolle die relevanten Kennzahlen in der Spielerdatenbank,
+/// färbt jede Zelle nach dem Rollen-Schwellwert (grün = erfüllt, rot = verfehlt) und schreibt
+/// "erfüllt/gesamt" in eine eigene Fit-Spalte. Liest die angezeigten Zellwerte aus – dadurch
+/// unabhängig davon, wie FM die Daten intern streamt.
+/// </summary>
+internal static class RoleAmpel
+{
+    public const string FitColumn = "mb-fit";
+    const string FitCloneFrom = "age-text";
+
+    public sealed class Criterion
+    {
+        public string Metric;
+        public string Op;
+        public double Value;
+        public bool Check(double v) => Op == "<=" ? v <= Value : v >= Value;
+        public override string ToString() => $"{Metric} {Op} {Value.ToString(CultureInfo.InvariantCulture)}";
+    }
+
+    public sealed class Role
+    {
+        public string Id, Name, Sort;
+        public List<Criterion> Criteria = new();
+    }
+
+    static readonly Dictionary<string, Role> Roles = new(StringComparer.OrdinalIgnoreCase);
+    static double MinMinutes = 2000;
+
+    public static Role Active;
+    static List<string> ColumnOrder = new();
+    static readonly HashSet<IntPtr> Painted = new();
+
+    static readonly Color Pass = new(0.18f, 0.80f, 0.44f, 0.22f);
+    static readonly Color Fail = new(0.99f, 0.33f, 0.33f, 0.18f);
+    static readonly Color Unknown = new(1f, 1f, 1f, 0.04f);
+
+    // ---------- Laden ----------
+
+    public static string Load()
+    {
+        Roles.Clear();
+        var path = Path.Combine(Path.GetDirectoryName(typeof(Plugin).Assembly.Location)!, "roles.json");
+        using var doc = JsonDocument.Parse(File.ReadAllText(path));
+        var root = doc.RootElement;
+        if (root.TryGetProperty("minMinutes", out var mm)) MinMinutes = mm.GetDouble();
+        foreach (var r in root.GetProperty("roles").EnumerateArray())
+        {
+            var role = new Role
+            {
+                Id = r.GetProperty("id").GetString(),
+                Name = r.GetProperty("name").GetString(),
+                Sort = r.GetProperty("sort").GetString(),
+            };
+            role.Criteria.Add(new Criterion { Metric = "Minuten", Op = ">=", Value = MinMinutes });
+            foreach (var c in r.GetProperty("criteria").EnumerateArray())
+                role.Criteria.Add(new Criterion
+                {
+                    Metric = c[0].GetString(),
+                    Op = c[1].GetString(),
+                    Value = c[2].GetDouble(),
+                });
+            Roles[role.Id] = role;
+        }
+        var unknown = Roles.Values.SelectMany(r => r.Criteria).Select(c => c.Metric)
+            .Where(m => !MoneyballViews.Metric.ContainsKey(m)).Distinct().ToList();
+        return $"{Roles.Count} Rollen geladen" + (unknown.Count > 0 ? $"; unbekannte Kennzahlen: {string.Join(", ", unknown)}" : "");
+    }
+
+    public static string List()
+    {
+        if (Roles.Count == 0) Load();
+        return string.Join("\n", Roles.Values.Select(r => $"{r.Id,-8} {r.Name}  ({string.Join("; ", r.Criteria.Skip(1))})"));
+    }
+
+    // ---------- Rolle aktivieren ----------
+
+    public static string Activate(string id)
+    {
+        if (Roles.Count == 0) Load();
+        if (id is "aus" or "off" or "")
+        {
+            Active = null;
+            ResetPaint();
+            return "Rollen-Ampel aus.";
+        }
+        if (!Roles.TryGetValue(id, out var role)) return $"Unbekannte Rolle '{id}'. Liste: mbroles";
+
+        var table = TableLab.PlayerTable();
+        if (table == null) return "Keine Spielertabelle sichtbar.";
+
+        EnsureFitColumn();
+        var cols = new List<string> { "inf", "name", FitColumn, "age", "position", "club-and-division", "transfer-value", "wage", "contract-expiry-date" };
+        // Sortierkennzahl zuerst, dann die Kriterien in Guide-Reihenfolge
+        foreach (var m in new[] { role.Sort }.Concat(role.Criteria.Select(c => c.Metric)))
+        {
+            var colId = MoneyballViews.Metric[m];
+            if (!cols.Contains(colId)) cols.Add(colId);
+        }
+
+        var configs = new Il2CppSystem.Collections.Generic.List<StreamedTableView.ColumnConfiguration>();
+        var ids = new Il2CppSystem.Collections.Generic.List<string>();
+        foreach (var c in cols.Where(c => table.EntryForColumn(c) != null))
+        {
+            configs.Add(new StreamedTableView.ColumnConfiguration(c, false));
+            ids.Add(c);
+        }
+        table.CreateCustomView(configs, ids);
+        ColumnOrder = cols.Where(c => table.EntryForColumn(c) != null).ToList();
+        ResetPaint();
+        Active = role;
+        return $"Rolle aktiv: {role.Name}\nKriterien: {string.Join("; ", role.Criteria)}\nSortierung empfohlen: {role.Sort}";
+    }
+
+    static void EnsureFitColumn()
+    {
+        foreach (var o in Resources.FindObjectsOfTypeAll(Il2CppInterop.Runtime.Il2CppType.Of<TableTemplate>()))
+        {
+            var t = o.TryCast<TableTemplate>();
+            if (t?.m_rowDataLookup == null || !t.m_rowDataLookup.ContainsKey(FitCloneFrom)) continue;
+            if (!t.m_rowDataLookup.ContainsKey(FitColumn)) TableLab.Inject(FitCloneFrom, FitColumn);
+        }
+    }
+
+    // ---------- Zellen lesen ----------
+
+    static readonly Regex Number = new(@"-?\d[\d.,]*");
+
+    /// <summary>"0,22" / "43 %" / "12,0km" / "2.908" / "180 cm" → double. NaN wenn keine Zahl.</summary>
+    public static double Parse(string s)
+    {
+        if (string.IsNullOrWhiteSpace(s)) return double.NaN;
+        var m = Number.Match(s);
+        if (!m.Success) return double.NaN;
+        var t = m.Value;
+        if (t.Contains(',') && t.Contains('.')) t = t.Replace(".", "").Replace(',', '.');
+        else if (t.Contains(',')) t = t.Replace(',', '.');
+        else if (Regex.IsMatch(t, @"^\d{1,3}(\.\d{3})+$")) t = t.Replace(".", "");
+        return double.TryParse(t, NumberStyles.Float, CultureInfo.InvariantCulture, out var v) ? v : double.NaN;
+    }
+
+    static string CellText(VisualElement cell)
+    {
+        if (cell == null) return null;
+        var parts = UiDriver.WalkPublic(cell).Select(UiDriver.TextOfPublic).Where(x => x != null);
+        return string.Join(" ", parts);
+    }
+
+    static List<VisualElement> Rows(StreamedTable table)
+    {
+        var rows = new List<VisualElement>();
+        var seen = new HashSet<IntPtr>();
+        foreach (var el in UiDriver.WalkPublic(table))
+        {
+            if (el.TryCast<TextElement>() == null) continue;
+            var row = table.GetRowContaining(el);
+            if (row == null || !seen.Add(row.Pointer)) continue;
+            if (row.worldBound.height <= 0) continue;
+            rows.Add(row);
+        }
+        return rows;
+    }
+
+    // Zellindex 0 ist die Auswahl-Checkbox; Spalte i der Ansicht liegt bei Zellindex i + 1.
+    const int CellOffset = 1;
+    static VisualElement Cell(VisualElement row, int columnIndex) => StreamedTable.FindCellAtColumn(row, columnIndex + CellOffset);
+    static VisualElement RawCell(VisualElement row, int cellIndex) => StreamedTable.FindCellAtColumn(row, cellIndex);
+
+    /// <summary>Diagnose: Spaltenindex → Zelltext für die ersten Zeilen.</summary>
+    public static string RowDump(int n)
+    {
+        var table = TableLab.PlayerTable();
+        if (table == null) return "Keine Tabelle.";
+        var sb = new StringBuilder();
+        var rows = Rows(table);
+        sb.AppendLine($"Zeilen sichtbar: {rows.Count}; Spaltenreihenfolge: {string.Join(", ", ColumnOrder)}");
+        foreach (var row in rows.Take(n))
+        {
+            var cells = new List<string>();
+            for (int i = 0; i < Math.Max(ColumnOrder.Count, 12) + 2; i++)
+                cells.Add($"{i}:{CellText(RawCell(row, i)) ?? "∅"}");
+            sb.AppendLine(string.Join(" | ", cells));
+        }
+        return sb.ToString().TrimEnd();
+    }
+
+    // ---------- Malen ----------
+
+    public static void Tick()
+    {
+        if (Active == null) return;
+        var table = TableLab.PlayerTable();
+        if (table == null) return;
+
+        int fitIndex = ColumnOrder.IndexOf(FitColumn);
+        var metricIndex = Active.Criteria
+            .Select(c => (c, idx: ColumnOrder.IndexOf(MoneyballViews.Metric[c.Metric])))
+            .Where(x => x.idx >= 0).ToList();
+
+        foreach (var row in Rows(table))
+        {
+            int pass = 0, total = 0;
+            foreach (var (crit, idx) in metricIndex)
+            {
+                var cell = Cell(row, idx);
+                if (cell == null) continue;
+                var v = Parse(CellText(cell));
+                total++;
+                bool ok = !double.IsNaN(v) && crit.Check(v);
+                if (ok) pass++;
+                Paint(cell, double.IsNaN(v) ? Unknown : ok ? Pass : Fail);
+            }
+            if (fitIndex >= 0) WriteFit(Cell(row, fitIndex), pass, total);
+        }
+        LabelFitHeader(table);
+    }
+
+    static void Paint(VisualElement cell, Color c)
+    {
+        cell.style.backgroundColor = new StyleColor(c);
+        Painted.Add(cell.Pointer);
+    }
+
+    static void WriteFit(VisualElement cell, int pass, int total)
+    {
+        if (cell == null) return;
+        var labels = UiDriver.WalkPublic(cell).Select(e => e.TryCast<TextElement>()).Where(t => t != null).ToList();
+        if (labels.Count == 0) return;
+        var label = labels[0];
+        // Vorlage "age-text" hat eine zweite Zeile ("Jahre alt") – ausblenden
+        for (int i = 1; i < labels.Count; i++) labels[i].style.display = new StyleEnum<DisplayStyle>(DisplayStyle.None);
+        label.text = $"{pass}/{total}";
+        var ratio = total == 0 ? 0 : (double)pass / total;
+        label.style.color = new StyleColor(ratio >= 1 ? new Color(0.18f, 0.80f, 0.44f)
+                                        : ratio >= 0.75 ? new Color(0.96f, 0.77f, 0.26f)
+                                        : new Color(0.62f, 0.69f, 0.65f));
+        label.style.unityFontStyleAndWeight = new StyleEnum<FontStyle>(FontStyle.Bold);
+    }
+
+    static void LabelFitHeader(StreamedTable table)
+    {
+        // Die Fit-Spalte erbt die Überschrift ihrer Vorlage ("Alter"); die erste Fundstelle links ist unsere.
+        var headers = UiDriver.WalkPublic(table)
+            .Select(e => e.TryCast<TextElement>())
+            .Where(t => t != null && t.ClassListContains("table-header-xs"))
+            .OrderBy(t => t.worldBound.x)
+            .ToList();
+        var fit = headers.FirstOrDefault(h => h.text == "Alter" || h.text == "Fit");
+        if (fit != null && fit.text != "Fit") fit.text = "Fit";
+    }
+
+    static void ResetPaint()
+    {
+        var table = TableLab.PlayerTable();
+        if (table == null) { Painted.Clear(); return; }
+        foreach (var el in UiDriver.WalkPublic(table))
+            if (Painted.Contains(el.Pointer)) el.style.backgroundColor = new StyleColor(StyleKeyword.Null);
+        Painted.Clear();
+    }
+}
