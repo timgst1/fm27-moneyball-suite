@@ -63,6 +63,24 @@
     --colours-brand-fm-purple: #0f2a1b;
     --colours-brand-fm-purple-light: #1f9d55;
 
+    /* ---------- Highlights (FM-Pink -> Gold) ---------- */
+    --colours-brand-highlight-pink-base: #f5c542;
+    --colours-brand-highlight-red-base: #1f9d55;
+
+    /* ---------- "Fortfahren"-Button: Grün statt Pink ----------
+       "response-required" (Orange) bleibt bewusst als Warnsignal. */
+    --continue-button-standard-surface: #1f9d55;
+    --continue-button-standard-surface-gradient-l: #157a41;
+    --continue-button-standard-surface-gradient-r: rgba(21, 122, 65, 0);
+    --continue-button-standard-surface-hover-gradient-l: #2ecc71;
+    --continue-button-standard-surface-hover-gradient-r: rgba(46, 204, 113, 0);
+    --continue-button-default-background: #1f9d55;
+    --continue-button-default-background-hover: #2ecc71;
+    --continue-button-default-background-secondary: #157a41;
+    --continue-button-default-border: #2ecc71;
+    --continue-button-default-grad-l: #157a41;
+    --continue-button-default-grad-r: rgba(21, 122, 65, 0);
+
     /* ---------- Text ---------- */
     --global-text-primary-mens: #e8efe9;
     --global-text-secondary-mens: #9fb0a6;

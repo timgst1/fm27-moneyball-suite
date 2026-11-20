@@ -71,6 +71,23 @@ public class CommandRunner : MonoBehaviour
             case "select": return SkinBridge.Select(arg);
             case "reload": return SkinBridge.Reload();
             case "manifest": return SkinBridge.TestManifest(arg);
+            case "texts": return UiDriver.DumpTexts(arg);
+            case "tree":
+            {
+                // tree <tiefe> [starttext]
+                var parts = arg.Split(' ', 2);
+                var depth = int.TryParse(parts[0], out var d) ? d : 6;
+                return UiDriver.DumpTree(parts.Length > 1 ? parts[1] : null, depth);
+            }
+            case "click":
+            {
+                // click <text> | click #<n> <text>
+                var nth = 0;
+                if (arg.StartsWith("#") && arg.IndexOf(' ') > 0 && int.TryParse(arg[1..arg.IndexOf(' ')], out var n))
+                { nth = n; arg = arg[(arg.IndexOf(' ') + 1)..]; }
+                return UiDriver.Click(arg, nth);
+            }
+            case "submit": return UiDriver.Submit(arg);
             case "shot":
                 ScreenCapture.CaptureScreenshot(arg);
                 return "Screenshot angefordert: " + arg;
