@@ -72,6 +72,18 @@ Zeilen in `BepInEx\config\MoneyballSuite\cmd.txt` schreiben (UTF-8 ohne BOM), Er
 - In `PlayerTableFactory` gibt es keine eigenen Vorsaison-Spalten (nur Karriere-Summen, Verletzungen letzte Saison).
 - Noch offen: wo die Spielerdatenbank `PlayerStatsScope` setzt und ob er sich umstellen lässt.
 
+## Suchfilter / Filtern über alle Spieler (Stand: experimentell, NICHT in der UI)
+- "Suche bearbeiten" = nativer Suchdialog; keine Filterdateien auf Platte (nur `SetLastSavedSearch` im Kern).
+- **Synthetische Klicks auf `SIDropdown` (z. B. "Bedingung hinzufügen") lassen FM abstürzen** → nur echte Buttons (`sibutton`) per Plugin klicken.
+- Beim Sortieren streamt FM die Sortierwerte aller (max. 10.000) Zeilen in `StreamedListView.m_sortData`
+  (`Values`, `_NumRows`, `HasReceived(col)`), unmittelbar vor `ClearSortingState` abgreifbar (Harmony-Prefix).
+- Offene Probleme:
+  - Index der `Values` entspricht NICHT dem `SourceData`-Index (Treffer wurden falschen Spielern zugeordnet).
+  - Zeitpunkt: `HasReceived` ist teils schon true, bevor alle Werte da sind (Trefferzahl schwankt 4–5).
+  - `SourceData` ersetzen → FM-Absturz. `m_indices` kürzen + `Refresh()` → wird zurückgesetzt.
+    `m_indices` umordnen (gleiche Länge) + `RefreshInternal()` → wirkt, aber s. Index-Problem.
+- Code: `plugin/MoneyballSuite/FitFilter.cs` (Befehle `mbfilter <minFit>`, `mbfilterstatus`), `SortProbe.cs`.
+
 ## Offene Fragen
 - Eigener Header-Text (Translation-ID → eigener Text?).
 - Berechnete Werte: Binding-Pfade für eine PersonReference im Plugin auswerten (SI.Bindable-API), dann Zelltext setzen.

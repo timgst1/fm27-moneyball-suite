@@ -38,6 +38,8 @@ public class CommandRunner : MonoBehaviour
 
         try { RoleAmpel.Tick(); }
         catch (Exception e) { Plugin.Logger.LogWarning("Ampel: " + e.Message); RoleAmpel.Active = null; }
+        try { FitFilter.Tick(); }
+        catch (Exception e) { Plugin.Logger.LogWarning("FitFilter: " + e); FitFilter.Cancel(); }
         try { RolePicker.Tick(); }
         catch (Exception e) { Plugin.Logger.LogWarning("RolePicker: " + e.Message); }
 
@@ -98,6 +100,16 @@ public class CommandRunner : MonoBehaviour
             case "delviews": return ViewManager.Delete(string.IsNullOrEmpty(arg) ? "Kopie von" : arg);
             case "mbminutes": return MinutesThreshold.Describe();
             case "mbpick": return RolePicker.Toggle();
+            case "mbfilter":
+            {
+                // mbfilter <minFit 0..1>  – echter Filter über alle Spieler für die aktive Rolle
+                if (RoleAmpel.Active == null) return "Keine Rolle aktiv.";
+                var min = string.IsNullOrEmpty(arg) ? 1.0 : double.Parse(arg, System.Globalization.CultureInfo.InvariantCulture);
+                return FitFilter.Start(RoleAmpel.Active, min);
+            }
+            case "mbfilterstatus": return FitFilter.Status;
+            case "sortprobe": return SortProbe.Set(arg);
+            case "sortread": return SortProbe.Read(string.IsNullOrEmpty(arg) ? 5 : int.Parse(arg));
             case "mbsort":
             {
                 // mbsort <spalten-id> <true|false>
