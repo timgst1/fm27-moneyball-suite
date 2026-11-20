@@ -117,7 +117,7 @@ internal static class RolePicker
     }
 
     /// <summary>Oberstes Element unterhalb des Panel-Roots (FMs Dokument mit Theme/Fonts).</summary>
-    static VisualElement DocumentRoot(VisualElement el)
+    internal static VisualElement DocumentRoot(VisualElement el)
     {
         if (el?.panel == null) return null;
         var top = el.panel.visualTree;

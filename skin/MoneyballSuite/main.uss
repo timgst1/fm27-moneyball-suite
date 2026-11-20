@@ -400,3 +400,125 @@
     justify-content: flex-end;
     margin-top: 6px;
 }
+
+/* ---------- Gesamtansicht "Alle Visualisierungen" ---------- */
+
+.mb-profile__foot {
+    justify-content: space-between;
+}
+
+.mb-profile__toggle--accent {
+    color: var(--mb-gold);
+    border-color: rgba(245, 197, 66, 0.55);
+}
+
+.mb-ov {
+    width: 1680px;
+    max-width: 97%;
+    max-height: 96%;
+    padding: 14px 20px;
+}
+
+.mb-ov__scroll {
+    flex-shrink: 1;
+}
+
+.mb-ov__left {
+    width: 1100px;
+    margin-right: 24px;
+}
+
+.mb-ov__mcols {
+    flex-direction: row;
+}
+
+.mb-ov__mcol {
+    width: 352px;
+    margin-right: 14px;
+}
+
+.mb-ov__sub {
+    margin-bottom: 8px;
+}
+
+.mb-ov__cols {
+    flex-direction: row;
+    align-items: flex-start;
+}
+
+.mb-ov__section {
+    margin-right: 22px;
+}
+
+.mb-ov__roles {
+    margin-bottom: 4px;
+}
+
+.mb-ov__radarsec {
+    flex-grow: 1;
+    margin-right: 0;
+}
+
+.mb-ov__rolegrid {
+    flex-direction: row;
+    flex-wrap: wrap;
+}
+
+.mb-ov__group {
+    width: 206px;
+    margin: 0 6px 6px 0;
+}
+
+.mb-ov__role {
+    height: 22px;
+    padding: 0 4px;
+}
+
+.mb-ov__minibar {
+    width: 30px;
+    margin: 0 6px;
+}
+
+.mb-ov__mgroup {
+    margin-top: 6px;
+    margin-bottom: 1px;
+}
+
+.mb-ov__mrow {
+    flex-direction: row;
+    align-items: center;
+    height: 22px;
+    padding: 0 4px;
+}
+
+.mb-ov__mrow .mb-crit__name {
+    min-width: 0;
+    width: 104px;
+    flex-grow: 0;
+}
+
+.mb-ov__mbar {
+    flex-grow: 1;
+    height: 8px;
+    margin-left: 10px;
+    border-radius: 4px;
+    background-color: rgba(255, 255, 255, 0.08);
+}
+
+.mb-ov__tick {
+    width: 2px;
+    height: 14px;
+    top: -3px;
+    margin-left: -1px;
+    background-color: var(--mb-gold);
+    opacity: 0.8;
+}
+
+.mb-ov__radar {
+    align-self: center;
+    margin: 6px 0 10px 0;
+}
+
+.mb-ov__axis {
+    white-space: normal;
+}

@@ -107,6 +107,11 @@ Zeilen in `BepInEx\config\MoneyballSuite\cmd.txt` schreiben (UTF-8 ohne BOM), Er
 - **Profil per Plugin öffnen geht nicht:** synthetischer Klick auf den Spielernamen (Link im SIText) crasht FM;
   `NavigableLink.OnClickedOrSubmitted` / `m_onClickedOrSubmitted` lösen nichts aus. Zum Testen echter Mausklick.
 - Code: `plugin/MoneyballSuite/ProfilePanel.cs`, Optik `.mb-profile*`, `.mb-prow*`, `.mb-crit*` in `main.uss`.
+- **Gesamtansicht „Alle Visualisierungen“** (`ProfileOverlay.cs`, Optik `.mb-ov*`): Overlay am Dokument-Root mit
+  Rollen-Fit aller Rollen, allen 30 Kennzahlen (Balken + goldene Marken = Rollen-Schwellen) und Radar der gewählten Rolle.
+- **Eigenes Zeichnen geht:** `generateVisualContent` per `DelegateSupport.ConvertDelegate<Il2CppSystem.Action<MeshGenerationContext>>`
+  setzen, Delegat am Leben halten, dann `ctx.painter2D` (`BeginPath/MoveTo/LineTo/ClosePath/Fill(FillRule.NonZero)/Stroke`).
+- UI-Maßstab bei 3440×1440: Bildschirm ≈ 2265 × 945 UI-Pixel → Overlay-Höhe knapp halten (Zeilen 22 px), sonst scrollt es.
 
 ## Offene Fragen
 - Eigener Header-Text (Translation-ID → eigener Text?).

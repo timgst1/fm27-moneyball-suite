@@ -21,15 +21,16 @@ internal static class ProfilePanel
     static readonly CultureInfo De = CultureInfo.GetCultureInfo("de-DE");
 
     static VisualElement _host, _panel, _content;
+    internal static VisualElement PanelElement => _panel;
     static readonly Dictionary<string, SIText> Probes = new();   // Kurzname → gebundenes Textelement
     static string _signature = "";
-    static string _selectedRole;
+    internal static string _selectedRole;
     static bool _showRadar;
 
     public static void Tick()
     {
         var host = ProfileLab.FindByName(HostName);
-        if (host == null || host.panel == null) { _host = null; return; }
+        if (host == null || host.panel == null) { _host = null; ProfileOverlay.Close(); return; }
         if (_host == null || host.Pointer != _host.Pointer || _panel == null || _panel.panel == null)
         {
             Inject(host);
@@ -39,6 +40,7 @@ internal static class ProfilePanel
         if (Probes.Count > 0 && Probes.Values.All(p => string.IsNullOrEmpty(p.text)) && Time.unscaledTime > _bindAt)
         {
             foreach (var p in Probes.Values) { try { p.BindToData(); } catch { } }
+            try { NameProbe?.BindToData(); } catch { }
             _bindAt = Time.unscaledTime + 2f;
         }
         Refresh(false);
@@ -77,6 +79,9 @@ internal static class ProfilePanel
             probeBox.Add(st);
             Probes[metric] = st;
         }
+        var nameProbe = MakeProbe("player.Name");
+        probeBox.Add(nameProbe);
+        NameProbe = nameProbe;
         _panel.Add(probeBox);
 
         _content = new VisualElement();
@@ -107,6 +112,10 @@ internal static class ProfilePanel
         }
         return null;
     }
+
+    static SIText NameProbe;
+    static readonly System.Text.RegularExpressions.Regex Tags = new("<[^>]+>");
+    internal static string PlayerName => NameProbe == null ? "" : Tags.Replace(NameProbe.text ?? "", "").Trim();
 
     static SIText MakeProbe(string path)
     {
@@ -139,7 +148,7 @@ internal static class ProfilePanel
 
     // ---------- Werte ----------
 
-    static double Value(string metric)
+    internal static double Value(string metric)
     {
         if (!Probes.TryGetValue(metric, out var st)) return double.NaN;
         var s = st.text;
@@ -147,7 +156,7 @@ internal static class ProfilePanel
         return double.TryParse(s, NumberStyles.Float, CultureInfo.InvariantCulture, out var v) ? v : double.NaN;
     }
 
-    sealed class RoleFit
+    internal sealed class RoleFit
     {
         public RoleAmpel.Role Role;
         public int Pass, Total;
@@ -155,7 +164,7 @@ internal static class ProfilePanel
         public List<(RoleAmpel.Criterion c, double threshold, double value, bool? ok)> Rows = new();
     }
 
-    static List<RoleFit> ComputeFits()
+    internal static List<RoleFit> ComputeFits()
     {
         var minutes = MinutesThreshold.Current();
         var list = new List<RoleFit>();
@@ -218,6 +227,10 @@ internal static class ProfilePanel
         _headSlot.Add(head);
 
         _footSlot.Clear();
+        var all = RolePicker.MakeLabel("Alle Visualisierungen ›", "body-sm", "mb-profile__toggle", "mb-profile__toggle--accent");
+        all.style.display = _showRadar ? DisplayStyle.None : DisplayStyle.Flex;
+        RolePicker.Bind(all, ProfileOverlay.Open);
+        _footSlot.Add(all);
         var toggle = RolePicker.MakeLabel(_showRadar ? "Moneyball zeigen ›" : "Radar zeigen ›", "body-sm", "mb-profile__toggle");
         RolePicker.Bind(toggle, () => { _showRadar = !_showRadar; ApplyMode(); });
         _footSlot.Add(toggle);
@@ -296,9 +309,9 @@ internal static class ProfilePanel
         _content.Add(cols);
     }
 
-    static string FitClass(double ratio) => ratio >= 1 ? "mb-pass" : ratio >= 0.75 ? "mb-near" : "mb-low";
+    internal static string FitClass(double ratio) => ratio >= 1 ? "mb-pass" : ratio >= 0.75 ? "mb-near" : "mb-low";
 
-    static string Format(string metric, double v)
+    internal static string Format(string metric, double v)
     {
         if (double.IsNaN(v)) return "–";
         if (metric.EndsWith("%")) return v.ToString("0", De) + " %";
