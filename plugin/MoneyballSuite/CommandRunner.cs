@@ -1,0 +1,80 @@
+using System;
+using System.IO;
+using UnityEngine;
+
+namespace MoneyballSuite;
+
+/// <summary>
+/// Datei-basierter Befehlskanal für die Entwicklung: Befehle in cmd.txt schreiben,
+/// Ergebnisse landen in result.txt (und im BepInEx-Log). Läuft im Unity-Hauptthread.
+///
+/// Befehle (eine Zeile pro Befehl):
+///   skins                 – Skin-Katalog anzeigen
+///   rescan                – Skin-Ordner neu einlesen
+///   select &lt;id&gt;           – Skin auswählen und anwenden
+///   reload                – Skins neu laden (nach USS-Änderungen)
+///   manifest &lt;pfad&gt;       – skin.json mit FMs Parser testen
+///   shot &lt;pfad.png&gt;       – Screenshot des Spielfensters
+/// </summary>
+public class CommandRunner : MonoBehaviour
+{
+    public CommandRunner(IntPtr ptr) : base(ptr) { }
+
+    public static readonly string Dir = Path.Combine(BepInEx.Paths.ConfigPath, "MoneyballSuite");
+    public static readonly string CommandFile = Path.Combine(Dir, "cmd.txt");
+    public static readonly string ResultFile = Path.Combine(Dir, "result.txt");
+
+    float _next;
+
+    void Awake()
+    {
+        Directory.CreateDirectory(Dir);
+    }
+
+    void Update()
+    {
+        if (Time.unscaledTime < _next) return;
+        _next = Time.unscaledTime + 0.5f;
+        if (!File.Exists(CommandFile)) return;
+
+        string[] lines;
+        try
+        {
+            lines = File.ReadAllLines(CommandFile);
+            File.Delete(CommandFile);
+        }
+        catch (IOException) { return; }
+
+        foreach (var raw in lines)
+        {
+            var line = raw.Trim();
+            if (line.Length == 0) continue;
+            string result;
+            try { result = Execute(line); }
+            catch (Exception e) { result = "FEHLER: " + e; }
+            var entry = $"[{DateTime.Now:HH:mm:ss}] > {line}\n{result}\n";
+            Plugin.Logger.LogInfo(entry);
+            File.AppendAllText(ResultFile, entry);
+        }
+    }
+
+    static string Execute(string line)
+    {
+        var sp = line.IndexOf(' ');
+        var cmd = (sp < 0 ? line : line[..sp]).ToLowerInvariant();
+        var arg = sp < 0 ? "" : line[(sp + 1)..].Trim();
+        switch (cmd)
+        {
+            case "ping": return "pong";
+            case "skins": return SkinBridge.Describe();
+            case "rescan": return SkinBridge.Rescan();
+            case "select": return SkinBridge.Select(arg);
+            case "reload": return SkinBridge.Reload();
+            case "manifest": return SkinBridge.TestManifest(arg);
+            case "shot":
+                ScreenCapture.CaptureScreenshot(arg);
+                return "Screenshot angefordert: " + arg;
+            default: return "Unbekannter Befehl: " + cmd;
+        }
+    }
+}

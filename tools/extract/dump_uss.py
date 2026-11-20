@@ -123,7 +123,7 @@ def main():
     root, pattern, out = sys.argv[1:4]
     propmap = {}
     if len(sys.argv) > 4:
-        with open(sys.argv[4], encoding="utf-8") as fh:
+        with open(sys.argv[4], encoding="utf-8-sig") as fh:
             propmap = json.load(fh)
     os.makedirs(out, exist_ok=True)
     var_rows = []

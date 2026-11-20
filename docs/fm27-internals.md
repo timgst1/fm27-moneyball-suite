@@ -32,6 +32,17 @@ Stand: 2026-11-20, Spielversion mit Unity `6000.3.18f1-custom`, IL2CPP.
 - BepInEx 6.0.0-be.793 (IL2CPP) läuft mit FM27: Interop-Generierung ok, Chainloader startet.
 - Logs: `BepInEx\LogOutput.log`; Unity-Log: `%USERPROFILE%\AppData\LocalLow\Sports Interactive\Football Manager 27\Player.log`.
 
+## skin.json (verifiziert mit FMs eigenem Parser `SkinManifest.TryParse`)
+```json
+{ "Name": "Moneyball Suite", "Sheets": ["main.uss"] }
+```
+- Schlüssel sind **case-sensitiv in PascalCase** (`Name`, `Sheets`). `name`/`sheets` werden still ignoriert → Skin erscheint nicht.
+- Skin-ID = Ordnername. Skin-API: `FM.Lattice.LatticeSubsystem` (`Skins`, `SelectSkin(id)`, `ApplySelectedSkin()`, `ReloadSkins()`), Katalog `SkinCatalog.Rescan()`.
+
+## Plugin-Befehlskanal (Entwicklung)
+Zeilen in `BepInEx\config\MoneyballSuite\cmd.txt` schreiben (UTF-8 ohne BOM), Ergebnis in `result.txt`:
+`ping`, `skins`, `rescan`, `select <id>`, `reload`, `manifest <pfad>`, `shot <pfad.png>`.
+
 ## Offene Fragen
 - Exakte Felder von `skin.json` (vermutlich `name` + `sheets`), Hotkey für Reload.
 - USS-Variablen/Klassen der Standardoberfläche → Bundles entpacken (UnityPy / AssetRipper).
