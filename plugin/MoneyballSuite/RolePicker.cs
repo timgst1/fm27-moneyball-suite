@@ -40,13 +40,13 @@ internal static class RolePicker
         return new Clickable(DelegateSupport.ConvertDelegate<Il2CppSystem.Action>(a));
     }
 
-    static void Bind(VisualElement el, Action a)
+    internal static void Bind(VisualElement el, Action a)
     {
         el.AddManipulator(OnClick(a).Cast<IManipulator>());
         Actions[el.Pointer] = a;
     }
 
-    static Label MakeLabel(string text, params string[] classes)
+    internal static Label MakeLabel(string text, params string[] classes)
     {
         var l = new Label(text);
         l.AddToClassList("sitext");

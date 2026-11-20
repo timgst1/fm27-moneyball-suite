@@ -116,6 +116,17 @@ internal static class UiDriver
         return sb.ToString().TrimEnd();
     }
 
+    /// <summary>Erstes sichtbares Element mit diesem Text in allen Panels.</summary>
+    public static VisualElement Find(string text)
+    {
+        foreach (var root in Roots())
+        {
+            var el = FindByText(root, text);
+            if (el != null) return el;
+        }
+        return null;
+    }
+
     static VisualElement FindByText(VisualElement root, string text)
     {
         VisualElement best = null;

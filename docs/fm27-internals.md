@@ -94,6 +94,20 @@ Zeilen in `BepInEx\config\MoneyballSuite\cmd.txt` schreiben (UTF-8 ohne BOM), Er
 - Kriterien mit konstanten Sortierwerten werden übersprungen (Status nennt sie), statt den Fit zu verfälschen.
 - Code: `plugin/MoneyballSuite/FitFilter.cs`; Diagnose: `SortProbe.cs` (`probe`, `probecmp`), `mbswap`, `mbtrunc`.
 
+## Spielerprofil + Moneyball-Panel (funktioniert)
+- Profil = Panel `#PlayerReport` mit `BindingRoot`; im Attribut-Block gilt `BindingRemapper person → player`.
+  Neben der Info-Spalte (`#InfoBlockFrame`) sitzt das Radar in `#AttributeSpiderChartExpanded` → dort hängt das Panel.
+- **Werte eines Spielers lesen:** eigenes `SIText` mit `BindingMethod<SIText>` (Kind `Direct`, `DirectBinding.Path`)
+  auf `player.<feld>.propertyvalue` einhängen und **`BindToData()` aufrufen** (bindet sonst nicht von selbst).
+  Der Text liefert den Rohwert invariant (`0.224232081911263`, `293`, `180`).
+- Feldnamen = Wertbindung der Tabellenspalte (`RowData.ValueBindings`: `binding → binding.<feld>.propertyvalue`),
+  `binding.` durch `player.` ersetzen. Alle 30 Moneyball-Kennzahlen sind so abbildbar (Befehl `rowbind <spalte>`).
+- Diagnose: `bindinfo <text>` (Binding + Remapper-/Expect-Kette), `probebind <pfad>`, `probetext [bind|clear]`.
+- **Mausklicks oben rechts in der Profil-Kachel kommen nicht an** (FM fängt sie ab) → Bedienelemente unten platzieren.
+- **Profil per Plugin öffnen geht nicht:** synthetischer Klick auf den Spielernamen (Link im SIText) crasht FM;
+  `NavigableLink.OnClickedOrSubmitted` / `m_onClickedOrSubmitted` lösen nichts aus. Zum Testen echter Mausklick.
+- Code: `plugin/MoneyballSuite/ProfilePanel.cs`, Optik `.mb-profile*`, `.mb-prow*`, `.mb-crit*` in `main.uss`.
+
 ## Offene Fragen
 - Eigener Header-Text (Translation-ID → eigener Text?).
 - Berechnete Werte: Binding-Pfade für eine PersonReference im Plugin auswerten (SI.Bindable-API), dann Zelltext setzen.

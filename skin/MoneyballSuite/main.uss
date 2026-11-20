@@ -238,3 +238,165 @@
     color: var(--mb-gold);
     background-color: rgba(245, 197, 66, 0.12);
 }
+
+/* =====================================================================
+   Moneyball-Panel im Spielerprofil (ersetzt umschaltbar das Attribut-Radar)
+   ===================================================================== */
+
+.mb-profile {
+    padding: 4px 4px 4px 0;
+    min-width: 380px;
+}
+
+.mb-profile__head {
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 4px;
+}
+
+.mb-profile__title {
+    color: var(--mb-gold);
+}
+
+.mb-profile__toggle {
+    color: var(--mb-text-soft);
+    padding: 2px 8px;
+    border-width: 1px;
+    border-color: rgba(255, 255, 255, 0.16);
+    border-radius: 10px;
+}
+
+.mb-profile__toggle:hover {
+    color: var(--mb-text);
+    border-color: rgba(46, 204, 113, 0.55);
+}
+
+.mb-profile__hint {
+    color: var(--mb-text-soft);
+    margin-bottom: 8px;
+}
+
+.mb-profile__section {
+    margin-bottom: 10px;
+}
+
+.mb-profile__label {
+    color: var(--mb-green);
+    margin-bottom: 4px;
+}
+
+.mb-prow {
+    flex-direction: row;
+    align-items: center;
+    padding: 2px 6px;
+    border-radius: 2px;
+}
+
+.mb-prow:hover {
+    background-color: rgba(46, 204, 113, 0.10);
+}
+
+.mb-prow--active {
+    background-color: rgba(245, 197, 66, 0.12);
+}
+
+.mb-prow__name {
+    color: var(--mb-text);
+    flex-grow: 1;
+    flex-shrink: 1;
+    min-width: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.mb-prow__bar {
+    flex-shrink: 0;
+    width: 40px;
+    height: 6px;
+    margin: 0 8px;
+    border-radius: 3px;
+    background-color: rgba(255, 255, 255, 0.08);
+}
+
+.mb-prow__fill {
+    height: 100%;
+    border-radius: 3px;
+}
+
+.mb-prow__fit {
+    flex-shrink: 0;
+    width: 34px;
+    -unity-text-align: middle-right;
+}
+
+.mb-pass { background-color: var(--mb-green); }
+.mb-near { background-color: var(--mb-gold); }
+.mb-low { background-color: #6f7d75; }
+.mb-pass-text { color: var(--mb-green); }
+.mb-near-text { color: var(--mb-gold); }
+.mb-low-text { color: var(--mb-text-soft); }
+.mb-fail-text { color: #ff6b6b; }
+.mb-unknown-text { color: var(--mb-text-soft); }
+
+.mb-crit {
+    flex-direction: row;
+    align-items: center;
+    padding: 2px 6px;
+    border-bottom-width: 1px;
+    border-color: rgba(255, 255, 255, 0.05);
+}
+
+.mb-crit__name {
+    color: var(--mb-text-soft);
+    flex-grow: 1;
+    flex-shrink: 1;
+    min-width: 92px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.mb-crit__val {
+    color: var(--mb-text);
+    flex-shrink: 0;
+    width: 50px;
+    -unity-text-align: middle-right;
+}
+
+.mb-crit__thr {
+    color: var(--mb-text-soft);
+    flex-shrink: 0;
+    width: 60px;
+    white-space: nowrap;
+    -unity-text-align: middle-right;
+}
+
+.mb-crit__mark {
+    flex-shrink: 0;
+    width: 18px;
+    -unity-text-align: middle-right;
+}
+
+.mb-profile__cols {
+    flex-direction: row;
+    align-items: flex-start;
+}
+
+.mb-profile__col {
+    flex-grow: 1;
+    flex-basis: 0;
+    min-width: 0;
+    margin-right: 10px;
+}
+
+.mb-profile__col:first-child {
+    flex-grow: 1.3;
+}
+
+.mb-profile__foot {
+    flex-direction: row;
+    justify-content: flex-end;
+    margin-top: 6px;
+}

@@ -42,6 +42,8 @@ public class CommandRunner : MonoBehaviour
         catch (Exception e) { Plugin.Logger.LogWarning("FitFilter: " + e); FitFilter.Cancel(); }
         try { RolePicker.Tick(); }
         catch (Exception e) { Plugin.Logger.LogWarning("RolePicker: " + e.Message); }
+        try { ProfilePanel.Tick(); }
+        catch (Exception e) { Plugin.Logger.LogWarning("ProfilePanel: " + e); }
 
         if (!File.Exists(CommandFile)) return;
 
@@ -134,6 +136,11 @@ public class CommandRunner : MonoBehaviour
             case "templates": return TableLab.ListTemplates(arg);
             case "tables": return TableLab.ListTables();
             case "tablestate": return TableLab.TableState();
+            case "bindinfo": return ProfileLab.BindInfo(arg);
+            case "rowbind": return ProfileLab.RowBind(arg);
+            case "probebind": return ProfileLab.ProbeBind(arg);
+            case "probetext": return ProfileLab.ProbeText(arg);
+            case "openlink": return ProfileLab.OpenLink(arg);
             case "inject":
             {
                 // inject <vonSpalte> <neueId>
