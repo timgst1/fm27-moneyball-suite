@@ -94,6 +94,7 @@ public class CommandRunner : MonoBehaviour
             case "submit": return UiDriver.Submit(arg);
             case "views": return ViewManager.List();
             case "delviews": return ViewManager.Delete(string.IsNullOrEmpty(arg) ? "Kopie von" : arg);
+            case "mbminutes": return MinutesThreshold.Describe();
             case "mbroles": return RoleAmpel.List();
             case "mbreload": return RoleAmpel.Load();
             case "mbrole": return RoleAmpel.Activate(arg);

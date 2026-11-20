@@ -57,7 +57,8 @@ internal static class RoleAmpel
         var path = Path.Combine(Path.GetDirectoryName(typeof(Plugin).Assembly.Location)!, "roles.json");
         using var doc = JsonDocument.Parse(File.ReadAllText(path));
         var root = doc.RootElement;
-        if (root.TryGetProperty("minMinutes", out var mm)) MinMinutes = mm.GetDouble();
+        MinutesThreshold.Configure(root);
+        MinMinutes = MinutesThreshold.FullSeason;
         foreach (var r in root.GetProperty("roles").EnumerateArray())
         {
             var role = new Role
@@ -116,7 +117,8 @@ internal static class RoleAmpel
         var viewResult = ViewManager.Apply(table, ColumnOrder);
         ResetPaint();
         Active = role;
-        return $"Rolle aktiv: {role.Name}\n{viewResult}\nKriterien: {string.Join("; ", role.Criteria)}\nSortierung empfohlen: {role.Sort}";
+        role.Criteria[0].Value = MinutesThreshold.Current();
+        return $"Rolle aktiv: {role.Name}\n{viewResult}\n{MinutesThreshold.Describe()}\nKriterien: {string.Join("; ", role.Criteria)}\nSortierung empfohlen: {role.Sort}";
     }
 
     static void EnsureFitColumn()
@@ -198,6 +200,9 @@ internal static class RoleAmpel
         if (Active == null) return;
         var table = TableLab.PlayerTable();
         if (table == null) return;
+
+        // Minuten-Kriterium wächst mit dem Spieldatum mit (Datum wird gecacht gelesen)
+        Active.Criteria[0].Value = MinutesThreshold.Current();
 
         int fitIndex = ColumnOrder.IndexOf(FitColumn);
         var metricIndex = Active.Criteria

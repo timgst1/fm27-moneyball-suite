@@ -1,6 +1,13 @@
 {
   "_source": "Schwellwerte nach 'FM27 Moneyball Made Simple' (Kempi). Nur für privaten Gebrauch.",
   "minMinutes": 2000,
+  "minutes": {
+    "_doc": "mode 'scaled': Schwelle = minMinutes x Saisonfortschritt (nach Spieldatum), mindestens 'floor'. mode 'fixed': immer minMinutes.",
+    "mode": "scaled",
+    "floor": 270,
+    "seasonStart": "08-01",
+    "seasonEnd": "05-31"
+  },
   "roles": [
     { "id": "tw-ngk",  "name": "TW – Torwart",                 "sort": "xGP/90",      "criteria": [["Saves%", ">=", 80], ["xGP/90", ">=", 0.25], ["Fehler->Tor", "<=", 1]] },
     { "id": "tw-bpgk", "name": "TW – Mitspielender Torwart",    "sort": "xGP/90",      "criteria": [["Saves%", ">=", 70], ["xGP/90", ">=", 0.25], ["Pass%", ">=", 80], ["Fehler->Tor", "<=", 1]] },
