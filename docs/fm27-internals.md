@@ -20,6 +20,18 @@ Stand: 2026-11-20, Spielversion mit Unity `6000.3.18f1-custom`, IL2CPP.
 - **Hot-Reload existiert**: `SkinReloadInput` / `OnReloadPerformed` / `SkinReloadReport` → Skin im laufenden Spiel neu laden.
 - Auswahl in den Einstellungen (`SelectedSkin`, `savedSkinId`).
 
+## Design-Tokens (extrahiert mit tools/extract/dump_uss.py)
+- Stylesheets sind Unity-`StyleSheet`-MonoBehaviours mit Typetree in `ui-styles_assets_common/default`.
+- Zentrale Tokens als Custom Properties unter `:root` in `FigmaStyleVariables` (1750 Variablen):
+  `--colours-ui-*` (Flächen), `--brand-theme-*` / `--colours-brand-foundation-*` (FM-Lila),
+  `--global-*` (Text, Abstände, Radien), `--data-tables-*` (Tabellen), `--colours-linear-scale-*` (Bewertungsskalen).
+- → Theming = Tokens in `:root` überschreiben (siehe skin/MoneyballSuite/main.uss).
+- Eingebaute Properties tragen nur numerische `StylePropertyId`s (z. B. 458752 = Gruppe 7/Index 0) → Mapping per Plugin zur Laufzeit dumpen.
+
+## BepInEx
+- BepInEx 6.0.0-be.793 (IL2CPP) läuft mit FM27: Interop-Generierung ok, Chainloader startet.
+- Logs: `BepInEx\LogOutput.log`; Unity-Log: `%USERPROFILE%\AppData\LocalLow\Sports Interactive\Football Manager 27\Player.log`.
+
 ## Offene Fragen
 - Exakte Felder von `skin.json` (vermutlich `name` + `sheets`), Hotkey für Reload.
 - USS-Variablen/Klassen der Standardoberfläche → Bundles entpacken (UnityPy / AssetRipper).
