@@ -111,6 +111,7 @@ internal static class RolePicker
     {
         if (_buttonLabel == null) return;
         var text = RoleAmpel.Active == null ? "Moneyball-Rolle wählen ›" : $"Moneyball: {RoleAmpel.Active.Name} ›";
+        if (RoleAmpel.Active != null && !string.IsNullOrEmpty(FitFilter.Status)) text = $"Moneyball: {RoleAmpel.Active.Name} · {FitFilter.Status} ›";
         if (_buttonLabel.text != text) _buttonLabel.text = text;
         _button.EnableInClassList("mb-role-button--active", RoleAmpel.Active != null);
     }
@@ -137,7 +138,7 @@ internal static class RolePicker
         _popup = null;
     }
 
-    static readonly (double value, string label)[] FitLevels = { (0, "Alle"), (0.75, "ab 75 %"), (1, "nur 100 %") };
+    static readonly (double value, string label)[] FitLevels = { (0, "Kein Filter"), (0.75, "Filter ≥ 75 %"), (1, "Filter 100 %") };
 
     // Optik: Klassen mb-* in skin/MoneyballSuite/main.uss. Im Code nur Positionierung.
     static void OpenPopup()
@@ -178,7 +179,7 @@ internal static class RolePicker
         bar.Add(MakeLabel(MinutesThreshold.Describe(), "body-sm", "mb-popup-hint"));
         var chips = new VisualElement();
         chips.AddToClassList("mb-chips");
-        chips.Add(MakeLabel("Hervorheben:", "body-sm", "mb-popup-hint"));
+        chips.Add(MakeLabel("Alle Spieler der Suche filtern:", "body-sm", "mb-popup-hint"));
         foreach (var (value, label) in FitLevels)
         {
             var v = value;

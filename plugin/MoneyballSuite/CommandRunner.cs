@@ -108,14 +108,17 @@ public class CommandRunner : MonoBehaviour
                 return FitFilter.Start(RoleAmpel.Active, min);
             }
             case "mbfilterstatus": return FitFilter.Status;
-            case "sortprobe": return SortProbe.Set(arg);
-            case "sortread": return SortProbe.Read(string.IsNullOrEmpty(arg) ? 5 : int.Parse(arg));
+            case "mbtrunc": return FitFilter.Truncate();
+            case "mbswap": { var p = arg.Split(' '); return FitFilter.Swap(int.Parse(p[0]), int.Parse(p[1]), p.Length > 2 ? p[2] : "internal"); }
+            case "probe": return SortProbe.Start(arg);
+            case "probecmp": return SortProbe.Compare(string.IsNullOrEmpty(arg) ? 8 : int.Parse(arg));
             case "mbsort":
             {
                 // mbsort <spalten-id> <true|false>
                 var p = arg.Split(' ');
                 return RoleAmpel.SortBy(p[0], p.Length > 1 && bool.Parse(p[1]));
             }
+            case "mbsortmode": RoleAmpel.SortMode = arg; return "Sortiermodus = " + arg;
             case "mbsortflag": RoleAmpel.SortDescendingFlag = bool.Parse(arg); return "Sortier-Flag = " + arg;
             case "mbfit": return RoleAmpel.SetFitMin(double.Parse(arg, System.Globalization.CultureInfo.InvariantCulture));
             case "mbroles": return RoleAmpel.List();

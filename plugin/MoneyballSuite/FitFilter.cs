@@ -39,8 +39,11 @@ internal static class FitFilter
         _minFit = minFit;
         Pending.Clear();
         Data.Clear();
-        foreach (var c in role.Criteria)
-            Pending.Enqueue((c, MoneyballViews.Metric[c.Metric]));
+        // Bereits sortierte Spalte nicht zuerst anfordern (Kopf-Klick würde nichts auslösen)
+        var sorted = RoleAmpel.LastSortedCol;
+        var list = role.Criteria.Select(c => (c, colId: MoneyballViews.Metric[c.Metric]))
+            .OrderBy(x => x.colId == sorted ? 1 : 0).ToList();
+        foreach (var x in list) Pending.Enqueue((x.c, x.colId));
         _stage = Stage.NeedSort;
         Status = $"Filter läuft: 0/{role.Criteria.Count}";
         return $"Filter gestartet für {role.Name} ({role.Criteria.Count} Kriterien, Fit ≥ {minFit:P0})";
@@ -48,7 +51,54 @@ internal static class FitFilter
 
     public static bool Running => _stage != Stage.Idle;
 
-    public static void Cancel() { _stage = Stage.Idle; Status = ""; }
+    static List<int> _originalOrder;
+
+    /// <summary>Reihenfolge vor dem Filtern wiederherstellen (Chip "Alle").</summary>
+    public static void Restore()
+    {
+        var t = Table;
+        if (t == null || _originalOrder == null) return;
+        var ind = t.m_indices;
+        if (ind.Count != _originalOrder.Count) { _originalOrder = null; return; }
+        for (int i = 0; i < ind.Count; i++) ind[i] = _originalOrder[i];
+        t.RefreshInternal();
+        _originalOrder = null;
+        LastMatches = -1;
+        Status = "";
+    }
+
+    /// <summary>Nach Rollenwechsel: alte Reihenfolge ist ungültig.</summary>
+    public static void ForgetOrder() { _originalOrder = null; LastMatches = -1; Status = ""; }
+
+    /// <summary>Experiment: zwei Einträge der Anzeigeliste tauschen und Wirkung beobachten.</summary>
+    public static string Swap(int a, int b, string refresh)
+    {
+        var t = Table;
+        var ind = t.m_indices;
+        var before = $"ind[{a}]={ind[a]} ind[{b}]={ind[b]}";
+        (ind[a], ind[b]) = (ind[b], ind[a]);
+        switch (refresh)
+        {
+            case "internal": t.RefreshInternal(); break;
+            case "refresh": t.Refresh(); break;
+            case "rebuild": t.Rebuild(); break;
+            default: break;
+        }
+        return $"{before} → ind[{a}]={ind[a]} ind[{b}]={ind[b]} (refresh={refresh}); erste 6: {string.Join(",", Enumerable.Range(0, 6).Select(i => ind[i]))}";
+    }
+
+    /// <summary>Test: Anzeigeliste auf die Treffer kürzen (nach Apply).</summary>
+    public static string Truncate()
+    {
+        var t = Table;
+        if (t == null || LastMatches < 0) return "Kein Filterergebnis.";
+        var ind = t.m_indices;
+        if (ind.Count > LastMatches) ind.RemoveRange(LastMatches, ind.Count - LastMatches);
+        t.RefreshInternal();
+        return $"Gekürzt auf {ind.Count}; ItemCount={t.ItemCount}";
+    }
+
+    public static void Cancel() { if (_stage != Stage.Idle) Status = ""; _stage = Stage.Idle; }
 
     /// <summary>Wird von Harmony aufgerufen, kurz bevor FM die Sortierdaten verwirft.</summary>
     internal static void OnSortDataAvailable(StreamedListView list, string hook)
@@ -59,18 +109,59 @@ internal static class FitFilter
         var sd = list.m_sortData;
         int rows = sd._NumRows_k__BackingField, cols = sd._NumColumns_k__BackingField;
         var values = sd.Values;
-        Plugin.Logger.LogInfo($"[FitFilter] {hook}: rows={rows} cols={cols} recv0={(cols > 0 && sd.HasReceived(0))} stage={_stage}");
-        if (rows <= 0 || cols <= 0 || values == null || !sd.HasReceived(0)) return;
-        if (_stage == Stage.WaitFinal) { _stage = Stage.Apply; return; }
-
+        // Nur vollständige Datensätze sammeln; welcher davon zur angeforderten Spalte gehört,
+        // entscheidet Tick() anhand der neuen Anzeige-Reihenfolge (die Daten können eine Sortierung hinterherhängen).
+        bool complete = rows > 0 && cols > 0 && values != null && sd.HasReceived(0) && list.ReceivedAllSortingData;
+        if (!complete) return;
         var arr = new double[rows];
         for (int r = 0; r < rows; r++)
         {
             var v = values[r * cols];
-            arr[r] = v == null ? double.NaN : RoleAmpel.Parse(v.AsString());
+            arr[r] = v == null ? double.NaN : ParseRaw(v.AsString());
         }
-        _captured = arr;
+        Candidates.Add(arr);
     }
+
+    /// <summary>Rohwerte der Sortierdaten: invariant ("3.5643", "1E-05"); sonst Anzeige-Parser.</summary>
+    static double ParseRaw(string s)
+    {
+        if (string.IsNullOrWhiteSpace(s)) return double.NaN;
+        if (double.TryParse(s, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var v)) return v;
+        return RoleAmpel.Parse(s);
+    }
+
+    static readonly List<double[]> Candidates = new();
+    static float _clickTime;
+
+    /// <summary>Wie gut passt eine Datenreihe zur aktuellen (absteigenden) Anzeige-Reihenfolge? Anteil 0..1.</summary>
+    static double SortedScore(double[] arr, Il2CppSystem.Collections.Generic.List<int> ind)
+    {
+        int n = Math.Min(400, ind.Count - 1), ok = 0, cmp = 0;
+        for (int i = 0; i < n; i++)
+        {
+            double a = arr[ind[i]], b = arr[ind[i + 1]];
+            if (double.IsNaN(a) || double.IsNaN(b)) continue;
+            cmp++;
+            if (a >= b - 1e-9) ok++;
+        }
+        return cmp == 0 ? 0 : (double)ok / cmp;
+    }
+
+    /// <summary>Kandidat wählen, der zur Sortierung passt UND sich vom vorigen Kriterium unterscheidet.</summary>
+    static double[] PickCandidate(StreamedTable t)
+    {
+        var ind = t.m_indices;
+        double[] best = null;
+        foreach (var c in Candidates)
+        {
+            if (c.Length != ind.Count) continue;
+            if (Data.Values.Any(d => ReferenceEquals(d, c) || d.SequenceEqual(c))) continue;
+            var score = SortedScore(c, ind);
+            if (score >= 0.98) best = c; // spätester passender gewinnt
+        }
+        return best;
+    }
+
 
     public static void Tick()
     {
@@ -84,12 +175,25 @@ internal static class FitFilter
                 if (Pending.Count == 0) { _stage = Stage.NeedFinalSort; break; }
                 _current = Pending.Dequeue();
                 _captured = null;
-                RoleAmpel.SortBy(_current.colId, RoleAmpel.SortDescendingFlag);
+                Candidates.Clear();
+                _clickTime = Time.unscaledTime;
+                Plugin.Logger.LogInfo("[FitFilter] " + RoleAmpel.HeaderSort(_current.colId));
                 _deadline = Time.unscaledTime + 20f;
                 _stage = Stage.WaitCapture;
                 break;
 
             case Stage.WaitCapture:
+                // Sortierung fertig? Dann passenden Kandidaten suchen
+                if (_captured == null && !t.IsSorting && Time.unscaledTime > _clickTime + 1.5f)
+                {
+                    _captured = PickCandidate(t);
+                    if (_captured != null)
+                    {
+                        var ind = t.m_indices;
+                        var top = string.Join(", ", Enumerable.Range(0, Math.Min(3, ind.Count)).Select(i => $"{ind[i]}={_captured[ind[i]]:0.###}"));
+                        Plugin.Logger.LogInfo($"[FitFilter] erfasst {_current.colId} aus {Candidates.Count} Kandidaten: Top {top}");
+                    }
+                }
                 if (_captured != null)
                 {
                     Data[_current.crit] = _captured;
@@ -98,21 +202,23 @@ internal static class FitFilter
                 }
                 else if (Time.unscaledTime > _deadline)
                 {
-                    Plugin.Logger.LogWarning($"[FitFilter] Keine Sortierdaten für {_current.colId} – Abbruch.");
+                    var dbg = string.Join("; ", Candidates.Select(c => $"len={c.Length} score={(c.Length == t.m_indices.Count ? SortedScore(c, t.m_indices) : -1):0.000}"));
+                    Plugin.Logger.LogWarning($"[FitFilter] Keine Sortierdaten für {_current.colId} – Abbruch. SortedColumn='{t.SortedColumn}' isSorting={t.IsSorting} Kandidaten: {dbg}");
                     Status = "Filter fehlgeschlagen (keine Daten).";
                     _stage = Stage.Idle;
                 }
                 break;
 
             case Stage.NeedFinalSort:
-                RoleAmpel.SortBy(MoneyballViews.Metric[_role.Sort], RoleAmpel.SortDescendingFlag);
+                _clickTime = Time.unscaledTime;
+                Plugin.Logger.LogInfo("[FitFilter] " + RoleAmpel.HeaderSort(MoneyballViews.Metric[_role.Sort]));
                 _deadline = Time.unscaledTime + 20f;
                 _stage = Stage.WaitFinal;
                 break;
 
             case Stage.WaitFinal:
                 // Fallback: falls kein Hook feuert, nach Ablauf der Sortierung trotzdem anwenden
-                if (!t.IsSorting && Time.unscaledTime > _deadline - 18f) _stage = Stage.Apply;
+                if (!t.IsSorting && Time.unscaledTime > _clickTime + 2f) _stage = Stage.Apply;
                 else if (Time.unscaledTime > _deadline) _stage = Stage.Apply;
                 break;
 
@@ -146,6 +252,8 @@ internal static class FitFilter
         // Anzeige-Reihenfolge umordnen (gleiche Anzahl, keine Datenänderung): Treffer zuerst, Rest dahinter.
         // SourceData zu ersetzen bringt FM zum Absturz; Refresh() setzt m_indices zurück.
         var keepSet = new HashSet<int>(keep);
+        _originalOrder = new List<int>(ind.Count);
+        for (int i = 0; i < ind.Count; i++) _originalOrder.Add(ind[i]);
         var order = new List<int>(ind.Count);
         order.AddRange(keep);
         for (int i = 0; i < ind.Count; i++) if (!keepSet.Contains(ind[i])) order.Add(ind[i]);

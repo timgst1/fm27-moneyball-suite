@@ -20,12 +20,19 @@ do {
     $r = & "$PSScriptRoot\fmcmd.ps1" "texts Zuletzt gespeichert"
 } until (($r -match "Zuletzt gespeichert'") -or (Get-Date) -gt $deadline)
 
+Start-Sleep 15  # Kachel ist erst nach einigen Sekunden bedienbar
 & "$PSScriptRoot\fmcmd.ps1" "click Schalke 04" | Out-Null
-$deadline = (Get-Date).AddSeconds(120)
+$deadline = (Get-Date).AddSeconds(150)
+$lastClick = Get-Date
 do {
     Start-Sleep 5
-    $r = & "$PSScriptRoot\fmcmd.ps1" "texts Fortfahren"
-} until (($r -match "'Fortfahren'") -or (Get-Date) -gt $deadline)
+    $r = & "$PSScriptRoot\fmcmd.ps1" "texts Spielerdatenbank"
+    # Startbildschirm noch da? (Klick kam zu früh) → erneut klicken
+    if (-not ($r -match "'Spielerdatenbank'") -and ((Get-Date) - $lastClick).TotalSeconds -gt 40) {
+        $s = & "$PSScriptRoot\fmcmd.ps1" "texts Zuletzt gespeichert"
+        if ($s -match "Zuletzt gespeichert'") { & "$PSScriptRoot\fmcmd.ps1" "click Schalke 04" | Out-Null; $lastClick = Get-Date }
+    }
+} until (($r -match "'Spielerdatenbank'") -or (Get-Date) -gt $deadline)
 Start-Sleep 3
 
 foreach ($c in $Then) { & "$PSScriptRoot\fmcmd.ps1" $c; Start-Sleep 4 }

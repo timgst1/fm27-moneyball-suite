@@ -123,6 +123,10 @@ internal static class RoleAmpel
         role.Criteria[0].Value = MinutesThreshold.Current();
         // Sortieren erst im nächsten Tick – die Spalten werden gerade neu aufgebaut
         PendingSort = MoneyballViews.Metric[role.Sort];
+        LastSortedCol = null;
+        FitFilter.Cancel();
+        FitFilter.ForgetOrder();
+        PendingFilter = FitMin > 0;
         return $"Rolle aktiv: {role.Name}\n{viewResult}\n{MinutesThreshold.Describe()}\nKriterien: {string.Join("; ", role.Criteria)}\nSortierung: {role.Sort} absteigend";
     }
 
@@ -139,10 +143,82 @@ internal static class RoleAmpel
         var entry = table.EntryForColumn(colId);
         if (entry == null) return $"Spalte '{colId}' unbekannt.";
         var path = entry.SortBinding.Path;
-        table.SortedColumn = colId;
-        table.SetSortingBinding(0, path, flag);
-        table.ApplySorting();
-        return $"Sortiert nach {colId} ({path}), flag={flag}";
+        switch (SortMode)
+        {
+            case "clear":
+                table.ClearSortingBinding(0);
+                table.SortedColumn = colId;
+                table.SetSortingBinding(0, path, flag);
+                table.ApplySorting();
+                break;
+            case "nosort":
+                table.SetNoSorting();
+                table.SortedColumn = colId;
+                table.SetSortingBinding(0, path, flag);
+                table.ApplySorting();
+                break;
+            case "header":
+                // wie ein Klick auf den Spaltenkopf: persistierte Sortierdaten setzen, dann Spalten+Sortierung anwenden
+                var idx = ColumnOrder.IndexOf(colId);
+                table.UpdatePersistedColumnSortingData(Math.Max(0, idx), colId, flag);
+                table.TrySetColumnsAndSort();
+                break;
+            case "update":
+                table.SortedColumn = colId;
+                table.SetSortingBinding(0, path, flag);
+                table.UpdateSortingBinding();
+                table.ApplySorting();
+                break;
+            default:
+                table.SortedColumn = colId;
+                table.SetSortingBinding(0, path, flag);
+                table.ApplySorting();
+                break;
+        }
+        return $"Sortiert nach {colId} ({path}), flag={flag}, mode={SortMode}";
+    }
+
+    public static string SortMode = "clear";
+
+    /// <summary>Zuletzt per Kopf-Klick sortierte Spalte (FMs SortedColumn bleibt dabei leer).</summary>
+    public static string LastSortedCol;
+
+    /// <summary>
+    /// Zuverlässiges Sortieren wie mit der Maus: Klick auf den Spaltenkopf der Spalte (Button).
+    /// Ein Klick auf eine neue Spalte sortiert absteigend; ist die Spalte schon sortiert, wird nicht geklickt.
+    /// </summary>
+    public static string HeaderSort(string colId)
+    {
+        var table = TableLab.PlayerTable();
+        if (table == null) return "Keine Tabelle.";
+        if (LastSortedCol == colId) return $"Bereits sortiert nach {colId}.";
+        var idx = ColumnOrder.IndexOf(colId);
+        if (idx < 0) return $"Spalte {colId} nicht in der Ansicht.";
+        var headers = UiDriver.WalkPublic(table)
+            .Select(e => e.TryCast<TextElement>())
+            .Where(t => t != null && t.ClassListContains("table-header-xs"))
+            .ToList();
+        // Kopf über der Zelle dieser Spalte finden (Position statt Reihenfolge – die Zählung ist versetzt)
+        var row = Rows(table).FirstOrDefault();
+        var cell = row == null ? null : Cell(row, idx);
+        if (cell == null) return $"Keine Zelle für {colId}.";
+        var cb = cell.worldBound;
+        var header = headers
+            .Where(h => h.worldBound.xMax > cb.xMin + 1 && h.worldBound.xMin < cb.xMax - 1)
+            .OrderBy(h => Math.Abs(h.worldBound.xMin - cb.xMin))
+            .FirstOrDefault();
+        if (header == null) return $"Kein Kopf über Spalte {colId} (x={cb.xMin:0}).";
+        for (VisualElement e = header; e != null; e = e.parent)
+        {
+            var btn = e.TryCast<Button>();
+            if (btn?.clickable == null) continue;
+            var evt = ClickEvent.GetPooled();
+            evt.target = btn.Cast<IEventHandler>();
+            btn.clickable.SimulateSingleClick(evt, 0);
+            LastSortedCol = colId;
+            return $"Kopf-Klick '{header.text}' → {colId}";
+        }
+        return $"Kein Button am Kopf '{header.text}'.";
     }
 
     // ---------- Fit-Hervorhebung ----------
@@ -151,11 +227,26 @@ internal static class RoleAmpel
     public static double FitMin = 0;
     static readonly HashSet<IntPtr> DimmedRows = new();
 
+    /// <summary>
+    /// Fit-Stufe setzen. Bei > 0 läuft der echte Filter über alle Spieler der Suche (Treffer nach oben,
+    /// Rest abgedunkelt dahinter); bei 0 wird die ursprüngliche Reihenfolge wiederhergestellt.
+    /// </summary>
     public static string SetFitMin(double v)
     {
         FitMin = v;
-        return FitMin <= 0 ? "Fit-Hervorhebung aus (alle Spieler normal)." : $"Spieler unter {FitMin:P0} Fit werden abgedunkelt.";
+        if (FitMin <= 0)
+        {
+            FitFilter.Cancel();
+            FitFilter.Restore();
+            return "Filter aus – alle Spieler in Rollen-Sortierung.";
+        }
+        if (Active == null) return $"Fit-Stufe {FitMin:P0} gesetzt (wirkt nach Rollenwahl).";
+        if (PendingSort != null) { PendingFilter = true; return "Filter startet nach dem Sortieren."; }
+        return FitFilter.Start(Active, FitMin);
     }
+
+    static bool PendingFilter;
+    static float _filterAfter;
 
     static void EnsureFitColumn()
     {
@@ -251,8 +342,14 @@ internal static class RoleAmpel
         {
             var col = PendingSort;
             PendingSort = null;
-            try { Plugin.Logger.LogInfo(SortBy(col, SortDescendingFlag)); }
+            try { Plugin.Logger.LogInfo(HeaderSort(col)); }
             catch (Exception e) { Plugin.Logger.LogWarning("Sortieren: " + e.Message); }
+            _filterAfter = Time.unscaledTime + 3f;
+        }
+        if (PendingFilter && PendingSort == null && Time.unscaledTime > _filterAfter && !table.IsSorting && !FitFilter.Running)
+        {
+            PendingFilter = false;
+            Plugin.Logger.LogInfo(FitFilter.Start(Active, FitMin));
         }
 
         int fitIndex = ColumnOrder.IndexOf(FitColumn);

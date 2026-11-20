@@ -72,17 +72,20 @@ Zeilen in `BepInEx\config\MoneyballSuite\cmd.txt` schreiben (UTF-8 ohne BOM), Er
 - In `PlayerTableFactory` gibt es keine eigenen Vorsaison-Spalten (nur Karriere-Summen, Verletzungen letzte Saison).
 - Noch offen: wo die Spielerdatenbank `PlayerStatsScope` setzt und ob er sich umstellen lässt.
 
-## Suchfilter / Filtern über alle Spieler (Stand: experimentell, NICHT in der UI)
-- "Suche bearbeiten" = nativer Suchdialog; keine Filterdateien auf Platte (nur `SetLastSavedSearch` im Kern).
-- **Synthetische Klicks auf `SIDropdown` (z. B. "Bedingung hinzufügen") lassen FM abstürzen** → nur echte Buttons (`sibutton`) per Plugin klicken.
-- Beim Sortieren streamt FM die Sortierwerte aller (max. 10.000) Zeilen in `StreamedListView.m_sortData`
-  (`Values`, `_NumRows`, `HasReceived(col)`), unmittelbar vor `ClearSortingState` abgreifbar (Harmony-Prefix).
-- Offene Probleme:
-  - Index der `Values` entspricht NICHT dem `SourceData`-Index (Treffer wurden falschen Spielern zugeordnet).
-  - Zeitpunkt: `HasReceived` ist teils schon true, bevor alle Werte da sind (Trefferzahl schwankt 4–5).
-  - `SourceData` ersetzen → FM-Absturz. `m_indices` kürzen + `Refresh()` → wird zurückgesetzt.
-    `m_indices` umordnen (gleiche Länge) + `RefreshInternal()` → wirkt, aber s. Index-Problem.
-- Code: `plugin/MoneyballSuite/FitFilter.cs` (Befehle `mbfilter <minFit>`, `mbfilterstatus`), `SortProbe.cs`.
+## Filter über alle Spieler der Suche (funktioniert, in der UI: Chips "Filter ≥ 75 %" / "Filter 100 %")
+- FMs eigene Suchbedingungen sind nativ, keine Filterdateien. **Synthetische Klicks auf `SIDropdown` crashen FM** → nur `Button`/`sibutton` per Plugin klicken.
+- **Sortieren zuverlässig nur per Klick auf den Spaltenkopf** (`header-button`, `clickable.SimulateSingleClick`).
+  `SetSortingBinding`/`ApplySorting` wechseln die Spalte nicht zuverlässig. Neuer Kopf = absteigend; gleicher Kopf = Richtung umkehren.
+  Nach einem Kopf-Klick bleibt `SortedColumn` leer → Plugin merkt sich `LastSortedCol` selbst.
+- Köpfe über die x-Position der Zelle zuordnen, nicht per Zählung (Zählung ist um 1 versetzt).
+- Beim Sortieren streamt FM die Sortierwerte ALLER Zeilen (max. 10.000) nach `StreamedListView.m_sortData`
+  (`Values[row*cols+col]`, Index = `SourceData`-Index, Rohwerte invariant formatiert inkl. `1E-05`).
+  Abgreifbar im Harmony-Prefix von `ClearSortingState`, wenn `HasReceived(0) && ReceivedAllSortingData`.
+- Mehrere vollständige Datensätze können pro Sortierung ankommen (auch alte) → Kandidat wählen, der zur neuen
+  Anzeige-Reihenfolge `m_indices` absteigend passt (Score ≥ 0,98) und sich von bereits erfassten Kriterien unterscheidet.
+- Anzeige: `SourceData[m_indices[v]]`. Filtern = `m_indices` umordnen (Treffer zuerst, gleiche Länge) + `RefreshInternal()`.
+  `SourceData` ersetzen → Absturz; `m_indices` kürzen + `Refresh()` → wird zurückgesetzt.
+- Code: `plugin/MoneyballSuite/FitFilter.cs`; Diagnose: `SortProbe.cs` (`probe`, `probecmp`), `mbswap`, `mbtrunc`.
 
 ## Offene Fragen
 - Eigener Header-Text (Translation-ID → eigener Text?).
