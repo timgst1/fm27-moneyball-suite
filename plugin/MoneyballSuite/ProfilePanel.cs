@@ -102,16 +102,26 @@ internal static class ProfilePanel
     /// <summary>Wertbindung der Tabellenspalte ("binding.x.propertyvalue") auf den Profilspieler umschreiben.</summary>
     static string PlayerPath(string colId)
     {
+        // Andere Vorlagen (z. B. TacticTeamSelectionTableFactory, geladen nach der Taktikansicht) kennen dieselben
+        // Spalten, binden aber über eine Zeile mit Spieler ("binding.Player.minutes…") → PlayerTableFactory bevorzugen.
+        var templates = new List<TableTemplate>();
         foreach (var o in Resources.FindObjectsOfTypeAll(Il2CppInterop.Runtime.Il2CppType.Of<TableTemplate>()))
         {
             var t = o.TryCast<TableTemplate>();
-            if (t?.m_rowDataLookup == null || !t.m_rowDataLookup.ContainsKey(colId)) continue;
+            if (t?.m_rowDataLookup != null && t.m_rowDataLookup.ContainsKey(colId)) templates.Add(t);
+        }
+        foreach (var t in templates.OrderBy(t => t.name == "PlayerTableFactory" ? 0 : 1))
+        {
             var vb = t.m_rowDataLookup[colId].ValueBindings;
             for (int i = 0; vb != null && i < vb.Count; i++)
             {
                 if (vb[i].from != "binding") continue;
                 var to = vb[i].to.Path;
-                if (to != null && to.StartsWith("binding.")) return "player." + to["binding.".Length..];
+                if (to == null || !to.StartsWith("binding.", StringComparison.OrdinalIgnoreCase)) continue;
+                var rest = to["binding.".Length..];
+                // Zwischenschritt über den Spieler entfernen
+                if (rest.StartsWith("player.", StringComparison.OrdinalIgnoreCase)) rest = rest["player.".Length..];
+                return "player." + rest;
             }
         }
         return null;
