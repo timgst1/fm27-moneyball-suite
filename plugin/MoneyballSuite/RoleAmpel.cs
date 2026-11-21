@@ -121,7 +121,7 @@ internal static class RoleAmpel
             if (!cols.Contains(colId)) cols.Add(colId);
         }
 
-        ColumnOrder = cols.Where(c => table.EntryForColumn(c) != null).ToList();
+        ColumnOrder = cols.Where(c => HasColumn(table, c)).ToList();
         var viewResult = ViewManager.Apply(table, ColumnOrder);
         ResetPaint();
         Active = role;
@@ -257,6 +257,20 @@ internal static class RoleAmpel
     static float _filterAfter;
     static float _readyRetryAt;
     static int _readyRetries;
+
+    /// <summary>Kennt die Tabelle diese Spalte? (EntryForColumn wirft bei unbekannten IDs)</summary>
+    static bool HasColumn(StreamedTable table, string id)
+    {
+        try { return table.EntryForColumn(id) != null; }
+        catch { return false; }
+    }
+
+    /// <summary>Ist die sichtbare Tabelle die Spielersuche (nicht Kader o. Ä.)?</summary>
+    public static bool IsSearchTable(StreamedTable table)
+    {
+        try { return table?.m_streamedTableViewSettingsCollection?.name == "PlayerSearchResultsViewCollection"; }
+        catch { return false; }
+    }
 
     /// <summary>Hat die Tabelle die Spalten der aktiven Rolle gebaut?</summary>
     public static bool ColumnsReady(StreamedTable table) => ColumnOrder.Count > 0 && ViewManager.Built(table, ColumnOrder);

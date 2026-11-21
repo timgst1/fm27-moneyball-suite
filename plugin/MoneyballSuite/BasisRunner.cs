@@ -24,7 +24,7 @@ internal static class BasisRunner
     public static string Start()
     {
         if (Running) return "Vergleichsbasis läuft bereits.";
-        if (TableLab.PlayerTable() == null) return "Spielerdatenbank nicht offen.";
+        if (TableLab.PlayerTable() == null || !RoleAmpel.IsSearchTable(TableLab.PlayerTable())) return "Vergleichsbasis nur in der Spielerdatenbank (Suche) erfassbar.";
         if (FitFilter.Running) return "Filter läuft gerade – bitte warten.";
         RoleAmpel.EnsureLoaded();
         _previous = RoleAmpel.Active;

@@ -64,8 +64,10 @@ internal static class RolePicker
         }
         _button = null;
         var anchor = FindAnchor();
-        if (anchor == null) return;
-        Inject(anchor);
+        if (anchor != null) { Inject(anchor, 3); return; }
+        // Andere Bildschirme mit Spielertabelle (z. B. Kader): neben das Ansichts-Menü der Tabelle
+        var dropdown = ViewDropdown();
+        if (dropdown != null) Inject(dropdown, 1);
     }
 
     static VisualElement FindAnchor()
@@ -79,7 +81,20 @@ internal static class RolePicker
         return null;
     }
 
-    static void Inject(VisualElement anchorText)
+    static VisualElement ViewDropdown()
+    {
+        var table = TableLab.PlayerTable();
+        if (table == null || table.name != "playertable") return null;
+        try
+        {
+            var dd = table.m_viewDropdown;
+            if (dd == null || dd.panel == null || dd.worldBound.width <= 0) return null;
+            return dd;
+        }
+        catch { return null; }
+    }
+
+    static void Inject(VisualElement anchorText, int minRowChildren)
     {
         // Das Label sitzt in einem Container; wir steigen auf, bis der Elternteil eine Zeile mit mehreren Kindern ist
         // (die Kopfzeile mit Toggle, Spielerinteresse, Ansichts-Dropdown).
@@ -87,7 +102,7 @@ internal static class RolePicker
         for (int i = 0; i < 5 && item.parent != null; i++)
         {
             var p = item.parent;
-            if (p.resolvedStyle.flexDirection == FlexDirection.Row && p.childCount >= 3) break;
+            if (p.resolvedStyle.flexDirection == FlexDirection.Row && p.childCount >= minRowChildren) break;
             item = p;
         }
         var bar = item.parent;

@@ -1,6 +1,6 @@
 # Baut das Plugin, startet FM27 neu, lädt den letzten Spielstand und öffnet optional einen Bildschirm.
 # Achtung: beendet fm.exe hart – nur verwenden, wenn ungespeicherter Fortschritt egal ist.
-param([string[]]$Then = @())
+param([string[]]$Then = @(), [string]$Tile = "SV Ried")
 
 $ErrorActionPreference = "Stop"
 $root = Split-Path $PSScriptRoot
@@ -21,7 +21,7 @@ do {
 } until (($r -match "Zuletzt gespeichert'") -or (Get-Date) -gt $deadline)
 
 Start-Sleep 15  # Kachel ist erst nach einigen Sekunden bedienbar
-& "$PSScriptRoot\fmcmd.ps1" "click Schalke 04" | Out-Null
+& "$PSScriptRoot\fmcmd.ps1" "click $Tile" | Out-Null
 $deadline = (Get-Date).AddSeconds(150)
 $lastClick = Get-Date
 do {
@@ -30,7 +30,7 @@ do {
     # Startbildschirm noch da? (Klick kam zu früh) → erneut klicken
     if (-not ($r -match "'Spielerdatenbank'") -and ((Get-Date) - $lastClick).TotalSeconds -gt 40) {
         $s = & "$PSScriptRoot\fmcmd.ps1" "texts Zuletzt gespeichert"
-        if ($s -match "Zuletzt gespeichert'") { & "$PSScriptRoot\fmcmd.ps1" "click Schalke 04" | Out-Null; $lastClick = Get-Date }
+        if ($s -match "Zuletzt gespeichert'") { & "$PSScriptRoot\fmcmd.ps1" "click $Tile" | Out-Null; $lastClick = Get-Date }
     }
 } until (($r -match "'Spielerdatenbank'") -or (Get-Date) -gt $deadline)
 Start-Sleep 3

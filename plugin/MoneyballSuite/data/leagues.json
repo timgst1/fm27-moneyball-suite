@@ -8,7 +8,7 @@
     { "nation": "Spanien",     "division": "^(First Division|Primera División|LALIGA EA SPORTS|LaLiga)$" },
     { "nation": "Japan",       "division": "J1" },
     { "nation": "Belgien",     "division": "^(Jupiler Pro League|Pro League|First Division A)$" },
-    { "nation": "Österreich",  "division": "^(1\\. Liga|Bundesliga|Admiral Bundesliga|ADMIRAL Bundesliga|Premier Division)$" },
+    { "nation": "Österreich",  "division": "^(Bundesliga|Admiral Bundesliga|ADMIRAL Bundesliga|Premier Division)$" },
     { "nation": "Kroatien",    "division": "^(SuperSport HNL|HNL|1\\. HNL|Prva HNL|First League)$" },
     { "nation": "Dänemark",    "division": "Superliga" },
     { "nation": "Tschechien",  "division": "^(First Division|Chance Liga|Fortuna Liga|1\\. liga)$" },

@@ -38,6 +38,7 @@ internal static class FitFilter
     static readonly List<string[]> StringCandidates = new();
     static readonly List<(TableTemplate.RowData row, BindingPath original)> SortOverrides = new();
     static bool _basisOnly;
+    static bool _isSearch;
     /// <summary>Quellindizes der Treffer des letzten Filterlaufs.</summary>
     public static HashSet<int> MatchedSources = new();
     public static int LastMatches = -1;
@@ -56,7 +57,9 @@ internal static class FitFilter
         Skipped.Clear();
         StringJobs.Clear();
         StringData.Clear();
-        if (!basisOnly && Settings.Tier < LeagueTiers.Semi)
+        // Liga-Stufe nur in der Spielersuche – im eigenen Kader würde sie Spieler der eigenen Liga ausfiltern
+        _isSearch = RoleAmpel.IsSearchTable(Table);
+        if (!basisOnly && _isSearch && Settings.Tier < LeagueTiers.Semi)
         {
             StringJobs.Enqueue(("division", "binding.Club.Division.Name", "club-and-division"));
             StringJobs.Enqueue(("nation", "binding.Club.Nation.Name", "position"));
@@ -238,6 +241,8 @@ internal static class FitFilter
     /// <summary>Verteilungen der erfassten Kennzahlen als Vergleichsbasis speichern.</summary>
     static void StoreBasis()
     {
+        // Vergleichsbasis nur aus der Spielersuche (Kader o. Ä. wären zu klein / verzerrt)
+        if (!_isSearch) return;
         var minutes = Data.FirstOrDefault(kv => kv.Key.Metric == "Minuten").Value;
         var thr = MinutesThreshold.Current();
         foreach (var (crit, arr) in Data)
