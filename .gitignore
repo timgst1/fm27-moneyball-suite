@@ -4,3 +4,5 @@ plugin/**/bin/
 plugin/**/obj/
 *.user
 __pycache__/
+tools/**/bin/
+tools/**/obj/
